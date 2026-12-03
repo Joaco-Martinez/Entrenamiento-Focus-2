@@ -1,0 +1,9 @@
+export function budgetSharePath(token: string): string {
+  if (!/^[0-9a-f]{48}$/.test(token)) return "/presupuesto/" + encodeURIComponent(token);
+
+  const bytes = token.match(/../g)!.map(pair => parseInt(pair, 16));
+  const code = btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+  return "/p/" + code;
+}

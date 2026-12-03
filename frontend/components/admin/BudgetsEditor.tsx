@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { budgetsService, budgetDefaultFor, cleanMatiNote, cleanMatiTerms, type Budget, type BudgetContent, type BudgetProducer, type BudgetCurrency } from "@/services/budgets.service";
 import BudgetImageEditor from "@/components/budgets/BudgetImageEditor";
 import type { BudgetImagePosition } from "@/services/budgets.service";
+import { budgetSharePath } from "@/lib/budget-link";
 import { Copy, ExternalLink } from "lucide-react";
 
 const inputClass = "w-full rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-sm text-white";
@@ -175,7 +176,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
 
   // Siempre se abre la versión guardada, igual que la que recibe el artista.
   // No se ofrecen enlaces de presupuestos que todavía son borradores.
-  const artistPath = selected?.shared ? "/presupuesto/" + selected.shareToken : null;
+  const artistPath = selected?.shared ? budgetSharePath(selected.shareToken) : null;
   const copyArtistLink = async () => {
     if (!artistPath) return;
     try {
