@@ -21,7 +21,7 @@ export default async function SharedBudgetPage({
 }) {
   const { token } = await params;
   // Los enlaces se generan con crypto.randomBytes(24).toString("hex").
-  if (token !== "presupuestomati.mixer" && !/^[a-f\d]{48}$/i.test(token)) notFound();
+  if (token !== "knno" && token !== "presupuestomati.mixer" && !/^[a-f\d]{48}$/i.test(token)) notFound();
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
   if (!apiUrl) throw new Error("La dirección de la API no está configurada");

@@ -13,7 +13,8 @@ const btn = "rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm fon
 export default function BudgetsEditor({ producer, currency = "ARS" }: { producer: BudgetProducer; currency?: BudgetCurrency }) {
   const defaultBudget = budgetDefaultFor(producer, currency);
   const isMati = producer === "mati";
-  const fixedBudget = isMati && currency === "ARS";
+  const fixedAlias = !isMati ? "knno" : currency === "ARS" ? "presupuestomati.mixer" : null;
+  const fixedBudget = fixedAlias !== null;
   const currencyName = currency === "USD" ? "dólares" : "pesos";
   const ownerLabel = producer === "fran" ? "Fran" : "Mati";
   const defaultTitle = producer === "fran" ? "Servicio profesional de producción musical" : "Mezcla y mastering profesional · " + currency;
@@ -45,7 +46,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
     let active = true;
     budgetsService.list(producer).then(({ budgets }) => {
       if (!active) return;
-      const general = budgets.find(b => b.shareAlias === "presupuestomati.mixer");
+      const general = budgets.find(b => b.shareAlias === fixedAlias);
       if (general) begin(general);
       else setNotice("No se encontró el presupuesto del enlace fijo.");
     }).catch(() => {
@@ -264,7 +265,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
         <div>
           <p className="text-xs uppercase tracking-widest text-yellow-300">Enlaces privados</p>
           <h1 className="mt-2 text-3xl font-black">Presupuestos {ownerLabel}</h1>
-          <p className="mt-2 text-sm text-white/60">{fixedBudget ? "Guardá tus cambios para actualizar el presupuesto que compartís en entrenamientofocus.com.ar/presupuestomati.mixer." : producer === "fran" ? "Gestioná los presupuestos de Fran sin mezclarlos con los de Mati." : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
+          <p className="mt-2 text-sm text-white/60">{fixedBudget ? `Guardá tus cambios para actualizar el presupuesto que compartís en entrenamientofocus.com.ar/${fixedAlias}.` : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
         </div>
         {!fixedBudget && <button className={btn} onClick={() => begin()}>+ Nuevo presupuesto</button>}
       </header>
