@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async rewrites() {
+    return [{ source: "/presupuestomati\\.mixer", destination: "/presupuesto/presupuestomati.mixer" }];
+  },
   typescript: {
     ignoreBuildErrors: true,
   },

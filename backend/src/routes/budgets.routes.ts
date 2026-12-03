@@ -27,7 +27,9 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 *
 
 // La ruta cliente expone solamente presupuestos habilitados, mediante un token aleatorio.
 budgetsRoutes.get("/share/:token", asyncHandler(async (req, res) => {
-  const data = await prisma.budgetProposal.findUnique({ where: { shareToken: req.params.token } });
+  const token = req.params.token;
+  const where = token === "presupuestomati.mixer" ? { shareAlias: token } : { shareToken: token };
+  const data = await prisma.budgetProposal.findUnique({ where });
   if (!data?.shared) throw new ApiError(404, "Presupuesto no disponible");
   res.setHeader("Cache-Control", "private, no-store");
   res.json({ budget: { title: data.title, clientName: data.clientName, producer: data.producer, content: data.content, updatedAt: data.updatedAt } });
