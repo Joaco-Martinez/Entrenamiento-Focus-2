@@ -13,6 +13,7 @@ const btn = "rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm fon
 export default function BudgetsEditor({ producer, currency = "ARS" }: { producer: BudgetProducer; currency?: BudgetCurrency }) {
   const defaultBudget = budgetDefaultFor(producer, currency);
   const isMati = producer === "mati";
+  const fixedBudget = isMati && currency === "ARS";
   const currencyName = currency === "USD" ? "dólares" : "pesos";
   const ownerLabel = producer === "fran" ? "Fran" : "Mati";
   const defaultTitle = producer === "fran" ? "Servicio profesional de producción musical" : "Mezcla y mastering profesional · " + currency;
@@ -36,7 +37,22 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
     }
   };
 
-  useEffect(() => { void refresh(); }, [producer]);
+  useEffect(() => {
+    if (!fixedBudget) {
+      void refresh();
+      return;
+    }
+    let active = true;
+    budgetsService.list(producer).then(({ budgets }) => {
+      if (!active) return;
+      const general = budgets.find(b => b.shareAlias === "presupuestomati.mixer");
+      if (general) begin(general);
+      else setNotice("No se encontró el presupuesto del enlace fijo.");
+    }).catch(() => {
+      if (active) setNotice("No se pudo cargar el presupuesto. Volvé a abrir el panel.");
+    });
+    return () => { active = false; };
+  }, [producer, currency]);
 
   const patch = (key: keyof BudgetContent, value: any) => {
     setContent(previous => ({ ...previous, [key]: value }));
@@ -80,7 +96,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       setNotice(selected?.shared
         ? "Cambios guardados. El enlace del artista ya está actualizado."
         : "Presupuesto guardado. Ya podés copiar el enlace y abrir la vista previa.");
-      await refresh();
+      if (!fixedBudget) await refresh();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Error al guardar");
     } finally {
@@ -238,15 +254,19 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
     </div>
   );
 
+  if (fixedBudget && !selected) {
+    return <p role="status">{notice || "Cargando el presupuesto del enlace fijo…"}</p>;
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-widest text-yellow-300">Enlaces privados</p>
           <h1 className="mt-2 text-3xl font-black">Presupuestos {ownerLabel}</h1>
-          <p className="mt-2 text-sm text-white/60">{producer === "fran" ? "Gestioná los presupuestos de Fran sin mezclarlos con los de Mati." : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
+          <p className="mt-2 text-sm text-white/60">{fixedBudget ? "Guardá tus cambios para actualizar el presupuesto que compartís en entrenamientofocus.com.ar/presupuestomati.mixer." : producer === "fran" ? "Gestioná los presupuestos de Fran sin mezclarlos con los de Mati." : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
         </div>
-        <button className={btn} onClick={() => begin()}>+ Nuevo presupuesto</button>
+        {!fixedBudget && <button className={btn} onClick={() => begin()}>+ Nuevo presupuesto</button>}
       </header>
       {isMati && (
         <nav aria-label="Elegir moneda del presupuesto" className="flex flex-wrap gap-2">
@@ -263,8 +283,8 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
         </nav>
       )}
       {notice && <p className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-200">{notice}</p>}
-      <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
-        <aside className="space-y-2">
+      <div className={fixedBudget ? "" : "grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]"}>
+        {!fixedBudget && <aside className="space-y-2">
           {list.map(b => (
             <button key={b.id} onClick={() => begin(b)} className={btn + " w-full text-left"}>
               <span className="block font-semibold">{b.clientName}</span>
@@ -272,12 +292,12 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
             </button>
           ))}
           {!list.length && <p className="text-sm text-white/50">Todavía no hay presupuestos de {ownerLabel}.</p>}
-        </aside>
+        </aside>}
         <div className="min-w-0 space-y-6">
           <div className="flex flex-wrap gap-2">
             {renderSaveButton()}
             {renderArtistActions()}
-            {selected && <button className={btn} onClick={erase}>Eliminar</button>}
+            {!fixedBudget && selected && <button className={btn} onClick={erase}>Eliminar</button>}
           </div>
           <p className="text-xs leading-5 text-white/60">
             {hasUnsavedChanges && selected?.shared
