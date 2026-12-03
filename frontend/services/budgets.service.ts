@@ -19,7 +19,7 @@ export type BudgetContent = {
   totalOverride: number | null; note: string;
   studioName: string; studioText: string; studioImages: string[]; equipment: string[];
 };
-export type Budget = { id: string; shareToken: string; title: string; clientName: string; shared: boolean; producer: BudgetProducer; content: BudgetContent; createdAt: string; updatedAt: string };
+export type Budget = { id: string; shareToken: string; shareAlias?: string | null; title: string; clientName: string; shared: boolean; producer: BudgetProducer; content: BudgetContent; createdAt: string; updatedAt: string };
 export const budgetsService = {
   list: (producer: BudgetProducer) => apiFetch("/budgets/admin?producer=" + producer) as Promise<{ budgets: Budget[] }>,
   create: (payload: { producer: BudgetProducer; title: string; clientName: string; content: BudgetContent; shared: boolean }) => apiFetch("/budgets/admin", { method: "POST", body: JSON.stringify(payload) }) as Promise<{ budget: Budget }>,

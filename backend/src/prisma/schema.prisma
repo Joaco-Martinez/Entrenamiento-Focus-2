@@ -454,6 +454,7 @@ model Article {
 model BudgetProposal {
   id          String   @id @default(uuid())
   shareToken  String   @unique
+  shareAlias  String?  @unique
   clientName  String
   title       String
   content     Json

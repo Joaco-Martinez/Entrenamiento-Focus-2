@@ -176,11 +176,15 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
 
   // Siempre se abre la versión guardada, igual que la que recibe el artista.
   // No se ofrecen enlaces de presupuestos que todavía son borradores.
-  const artistPath = selected?.shared ? budgetSharePath(selected.shareToken) : null;
+  const artistPath = selected?.shared ? budgetSharePath(selected.shareToken, selected.shareAlias) : null;
   const copyArtistLink = async () => {
     if (!artistPath) return;
     try {
-      await navigator.clipboard.writeText(window.location.origin + artistPath);
+      const url = new URL(artistPath, window.location.origin);
+      if (selected?.shareAlias && url.hostname === "www.entrenamientofocus.com.ar") {
+        url.hostname = "entrenamientofocus.com.ar";
+      }
+      await navigator.clipboard.writeText(url.href);
       setNotice("Enlace para el artista copiado.");
     } catch {
       setNotice("No se pudo copiar el enlace. Podés abrirlo y copiar la dirección desde el navegador.");
