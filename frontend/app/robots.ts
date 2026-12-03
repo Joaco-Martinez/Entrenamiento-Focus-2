@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: ["/presupuestomati.mixer", "/p/", "/presupuesto/", "/admin/"] }
+      { userAgent: "*", allow: "/", disallow: ["/knno", "/presupuestomati.mixer", "/p/", "/presupuesto/", "/admin/"] }
     ],
   };
 }
