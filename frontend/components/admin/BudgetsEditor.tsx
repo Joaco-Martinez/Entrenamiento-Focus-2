@@ -265,7 +265,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
         <div>
           <p className="text-xs uppercase tracking-widest text-yellow-300">Enlaces privados</p>
           <h1 className="mt-2 text-3xl font-black">Presupuestos {ownerLabel}</h1>
-          <p className="mt-2 text-sm text-white/60">{fixedBudget ? `Guardá tus cambios para actualizar el presupuesto que compartís en entrenamientofocus.com.ar/${fixedAlias}.` : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
+          <p className="mt-2 text-sm text-white/60">{fixedBudget ? `Guardá tus cambios para actualizar el presupuesto que compartís en entrenamientofocus.com.ar${budgetSharePath("", fixedAlias)}.` : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
         </div>
         {!fixedBudget && <button className={btn} onClick={() => begin()}>+ Nuevo presupuesto</button>}
       </header>
