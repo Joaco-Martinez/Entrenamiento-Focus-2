@@ -1,10 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async redirects() {
-    return [{ source: "/knno", destination: "/knno-presupuesto", permanent: true }];
+    return [
+      { source: "/knno", destination: "/knno-presupuesto", permanent: true },
+      { source: "/presupuestomati\\.mixer", destination: "/Mati.mixer-Presupuesto", permanent: true },
+    ];
   },
   async rewrites() {
-    return [{ source: "/knno-presupuesto", destination: "/presupuesto/knno" }, { source: "/presupuestomati\\.mixer", destination: "/presupuesto/presupuestomati.mixer" }];
+    return [{ source: "/knno-presupuesto", destination: "/presupuesto/knno" }, { source: "/Mati\\.mixer-Presupuesto", destination: "/presupuesto/presupuestomati.mixer" }];
   },
   typescript: {
     ignoreBuildErrors: true,
