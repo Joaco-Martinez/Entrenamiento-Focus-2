@@ -44,7 +44,11 @@ export function MatiasIntro({ budgetTitle, portrait = profilePortrait, bio = pro
               , combino fundamentos técnicos con decisiones artísticas para que
               el resultado final suene exactamente como tiene que sonar.
             </p>
-            </> : <p className="whitespace-pre-line">{bio}</p>}
+            </> : <p className="whitespace-pre-line">{bio.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+              part.startsWith("**") && part.endsWith("**") && part.length > 4
+                ? <strong key={index} className="font-bold text-[#c8a84b]">{part.slice(2, -2)}</strong>
+                : part
+            )}</p>}
           </div>
           {budgetTitle && <a href="#servicios" className="mt-8 w-fit rounded-full border border-[#c8a84b] px-5 py-2 text-sm text-[#e8cb77] hover:bg-white/10">Ver servicios y precios ↓</a>}
         </div>
