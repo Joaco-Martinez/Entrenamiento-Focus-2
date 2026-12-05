@@ -309,6 +309,28 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
           </p>
 
           <div className="space-y-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            {isMati && currency === "ARS" && content.serviceRates ? (
+              <>
+                <label className="block space-y-2 text-sm">Título
+                  <input className={inputClass} value={title} onChange={e => { setTitle(e.target.value); setHasUnsavedChanges(true); }} />
+                </label>
+                <section className="space-y-4">
+                  <h2 className="text-xl font-bold">Tarifas por canción · ARS</h2>
+                  {content.serviceRates.map((rate, index, rates) => {
+                    const updateRate = (changes: Partial<typeof rate>) =>
+                      patch("serviceRates", rates.map((row, i) => i === index ? { ...row, ...changes } : row));
+                    return (
+                      <div key={index} className="grid gap-3 rounded-xl border border-white/10 p-4 sm:grid-cols-3">
+                        <label className="text-sm">Servicio<input className={inputClass} value={rate.name} onChange={e => updateRate({ name: e.target.value })} /></label>
+                        <label className="text-sm">1 a 3 canciones<input type="number" min={0} className={inputClass} value={rate.price} onChange={e => updateRate({ price: Math.max(0, Number(e.target.value)) })} /></label>
+                        <label className="text-sm">4 canciones o más<input type="number" min={0} className={inputClass} value={rate.bulkPrice} onChange={e => updateRate({ bulkPrice: Math.max(0, Number(e.target.value)) })} /></label>
+                      </div>
+                    );
+                  })}
+                </section>
+                {textInput("terms", "Forma de pago", true)}
+              </>
+            ) : <>
               <section className="grid gap-4 sm:grid-cols-2">
                 <label className="space-y-2 text-sm">Destinatario<input className={inputClass} value={clientName} onChange={e => { setClientName(e.target.value); setHasUnsavedChanges(true); }} /></label>
                 <label className="space-y-2 text-sm">Título<input className={inputClass} value={title} onChange={e => { setTitle(e.target.value); setHasUnsavedChanges(true); }} /></label>
@@ -414,6 +436,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                   <textarea rows={10} className={inputClass} value={content.equipment.join("\n")} onChange={e => patch("equipment", e.target.value.split("\n"))} />
                 </label>
               </section>
+            </>}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
             <div className="flex flex-wrap items-center gap-2">

@@ -203,6 +203,41 @@ function StudioImage({ url, index, featured = false, style }: { url: string; ind
 }
 
 export function BudgetPresentation({ data, title, clientName, producer = "fran", showFloatingWhatsApp = true }: Props) {
+  if (producer === "mati" && data.currency !== "USD" && data.serviceRates) {
+    return (
+      <main className="min-h-screen bg-[#f7f6f2] font-sans text-[#171717]">
+        <header className="bg-[#131311] text-[#f8f6f0]">
+          <div className="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#dfbf70]">Mezcla y mastering</p>
+            <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl">{title}</h1>
+          </div>
+        </header>
+        <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-8 sm:py-12">
+          <section>
+            <h2 className="mb-4 text-2xl font-bold tracking-tight">Tarifas por canción</h2>
+            <div className="overflow-hidden rounded-2xl border border-[#dfdcd4] bg-white">
+              <table className="w-full text-sm sm:text-lg">
+                <thead className="border-b border-[#dfdcd4] bg-[#efede6] text-xs sm:text-sm">
+                  <tr><th scope="col" className="p-3 text-left sm:p-5">Servicio</th><th scope="col" className="p-3 text-right">1 a 3 canciones</th><th scope="col" className="p-3 text-right sm:pr-5">4 canciones o más</th></tr>
+                </thead>
+                <tbody>{data.serviceRates.map((rate, i) => (
+                  <tr key={i} className="border-b border-[#ece9e1] last:border-0">
+                    <th scope="row" className="p-3 text-left font-semibold sm:p-5">{rate.name}</th>
+                    <td className="p-3 text-right tabular-nums">{money(rate.price)}</td>
+                    <td className="p-3 text-right font-bold tabular-nums sm:pr-5">{money(rate.bulkPrice)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </section>
+          {data.terms && <section className="rounded-2xl border-l-4 border-[#d6af49] bg-white p-5 sm:p-7">
+            <h2 className="mb-2 text-xl font-bold">Forma de pago</h2>
+            <p className="leading-relaxed text-[#555149]">{data.terms}</p>
+          </section>}
+        </div>
+      </main>
+    );
+  }
   const isFran = producer === "fran";
   const isUsd = !isFran && data.currency === "USD";
   // Solo la presentación divide el texto: los términos originales siguen editables

@@ -8,6 +8,7 @@ export type BudgetHighlight = { value: string; label: string };
 export type BudgetImagePosition = { x: number; y: number; zoom: number };
 export const defaultImagePosition: BudgetImagePosition = { x: 50, y: 50, zoom: 1 };
 export type BudgetContent = {
+  serviceRates?: { name: string; price: number; bulkPrice: number }[];
   currency?: BudgetCurrency;
   brand: string; subtitle: string; accent: string; producerName?: string; highlights?: BudgetHighlight[];
   bio: string; instagram: string; email: string; phone: string; location: string;
