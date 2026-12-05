@@ -8,6 +8,7 @@ type Props = {
   url: string;
   position?: BudgetImagePosition;
   aspectRatio: string;
+  fit?: "cover" | "contain";
   disabled?: boolean;
   onUrlChange: (url: string) => void;
   onPositionChange: (position: BudgetImagePosition) => void;
@@ -19,7 +20,7 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 const inputClass = "w-full rounded-lg border border-white/15 bg-white/5 p-2 text-sm text-white";
 
 export default function BudgetImageEditor({
-  label, url, position, aspectRatio, disabled, onUrlChange, onPositionChange, onUpload
+  label, url, position, aspectRatio, fit = "cover", disabled, onUrlChange, onPositionChange, onUpload
 }: Props) {
   const x = clamp(Number(position?.x ?? 50), 0, 100);
   const y = clamp(Number(position?.y ?? 50), 0, 100);
@@ -71,6 +72,7 @@ export default function BudgetImageEditor({
             draggable={false}
             className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
             style={{
+              objectFit: fit,
               objectPosition: x + "% " + y + "%",
               transformOrigin: x + "% " + y + "%",
               transform: "scale(" + zoom + ")"

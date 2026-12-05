@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { budgetsService, budgetDefaultFor, cleanMatiNote, cleanMatiTerms, type Budget, type BudgetContent, type BudgetProducer, type BudgetCurrency } from "@/services/budgets.service";
 import BudgetImageEditor from "@/components/budgets/BudgetImageEditor";
 import type { BudgetImagePosition } from "@/services/budgets.service";
+import { gearItems, profilePortrait, profileBio } from "@/lib/matias-profile";
 import { budgetSharePath } from "@/lib/budget-link";
 import { Copy, ExternalLink } from "lucide-react";
 
@@ -74,6 +75,11 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       initialContent.terms = cleanMatiTerms(initialContent.terms ?? "");
       initialContent.note = cleanMatiNote(initialContent.note ?? "");
     }
+    if (isMati && currency === "ARS" && initialContent.serviceRates) {
+      initialContent.profilePortrait ??= profilePortrait;
+      initialContent.profileBio ??= profileBio;
+      initialContent.gearPhotos ??= gearItems.map(item => item.image);
+    }
     setContent(initialContent);
     setNotice("");
     setHasUnsavedChanges(false);
@@ -120,15 +126,11 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
     }
   };
 
-  const upload = async (file: File, key: "heroImage" | "portraitImage", index?: number) => {
+  const upload = async (file: File, apply: (url: string) => void) => {
     setBusy(true);
     try {
       const result = await budgetsService.uploadImage(file);
-      if (index === undefined) {
-        patch(key, result.url);
-      } else {
-        patch("studioImages", content.studioImages.map((url, i) => i === index ? result.url : url));
-      }
+      apply(result.url);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "No se pudo subir la imagen");
     } finally {
@@ -166,10 +168,16 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
     </label>
   );
 
-  const imageInput = (name: "heroImage" | "portraitImage", description: string, index?: number) => {
-    const key = index === undefined ? name : "studioImage" + index;
-    const value = index === undefined ? content[name] : content.studioImages[index] ?? "";
-    const aspectRatio = name === "heroImage" && index === undefined ? "16 / 7" : index === undefined ? "4 / 5" : "16 / 9";
+  const imageInput = (name: "heroImage" | "portraitImage" | "profilePortrait" | "gearPhotos", description: string, index?: number) => {
+    const collection = name === "gearPhotos" ? "gearPhotos" : "studioImages";
+    const images = content[collection] ?? [];
+    const key = index === undefined ? name : (name === "gearPhotos" ? "gear" : "studioImage") + index;
+    const value = index === undefined ? String(content[name] ?? "") : images[index] ?? "";
+    const aspectRatio = name === "gearPhotos" ? "1 / 1" : name === "heroImage" && index === undefined ? "16 / 7" : index === undefined ? "4 / 5" : "16 / 9";
+    const changeUrl = (url: string) => {
+      if (index === undefined) patch(name, url);
+      else patch(collection, images.map((oldUrl, i) => i === index ? url : oldUrl));
+    };
 
     const updatePosition = (position: BudgetImagePosition) =>
       patch("imagePositions", { ...(content.imagePositions ?? {}), [key]: position });
@@ -183,10 +191,9 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
         disabled={busy}
         position={content.imagePositions?.[key]}
         onPositionChange={updatePosition}
-        onUrlChange={next => index === undefined
-          ? patch(name, next)
-          : patch("studioImages", content.studioImages.map((url, i) => i === index ? next : url))}
-        onUpload={file => {void upload(file, name, index)}}
+        fit={name === "gearPhotos" ? "contain" : "cover"}
+        onUrlChange={changeUrl}
+        onUpload={file => { void upload(file, changeUrl); }}
       />
     );
   };
@@ -314,6 +321,10 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                 <label className="block space-y-2 text-sm">Título
                   <input className={inputClass} value={title} onChange={e => { setTitle(e.target.value); setHasUnsavedChanges(true); }} />
                 </label>
+                <section className="grid gap-5 sm:grid-cols-2">
+                  {imageInput("profilePortrait", "Foto de presentación")}
+                  {textInput("profileBio", "Mi presentación", true)}
+                </section>
                 <section className="space-y-4">
                   <h2 className="text-xl font-bold">Tarifas por canción · ARS</h2>
                   {content.serviceRates.map((rate, index, rates) => {
@@ -329,6 +340,12 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                   })}
                 </section>
                 {textInput("terms", "Forma de pago", true)}
+                <details className="rounded-xl border border-white/10 p-4">
+                  <summary className="cursor-pointer text-lg font-semibold">Fotos de los equipos</summary>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {gearItems.map((item, i) => imageInput("gearPhotos", item.alt, i))}
+                  </div>
+                </details>
               </>
             ) : <>
               <section className="grid gap-4 sm:grid-cols-2">

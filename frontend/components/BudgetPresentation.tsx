@@ -1,3 +1,4 @@
+import { MatiasIntro, MatiasGear, MatiasTracks } from "@/components/MatiasProfileSections";
 import type { CSSProperties } from "react";
 import { AnimatedHighlights } from "@/components/budgets/AnimatedHighlights";
 import { MatiPromotionalPack } from "@/components/budgets/MatiPromotionalPack";
@@ -205,36 +206,34 @@ function StudioImage({ url, index, featured = false, style }: { url: string; ind
 export function BudgetPresentation({ data, title, clientName, producer = "fran", showFloatingWhatsApp = true }: Props) {
   if (producer === "mati" && data.currency !== "USD" && data.serviceRates) {
     return (
-      <main className="min-h-screen bg-[#f7f6f2] font-sans text-[#171717]">
-        <header className="bg-[#131311] text-[#f8f6f0]">
-          <div className="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
-            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#dfbf70]">Mezcla y mastering</p>
-            <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl">{title}</h1>
-          </div>
-        </header>
-        <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-8 sm:py-12">
-          <section>
-            <h2 className="mb-4 text-2xl font-bold tracking-tight">Tarifas por canción</h2>
-            <div className="overflow-hidden rounded-2xl border border-[#dfdcd4] bg-white">
-              <table className="w-full text-sm sm:text-lg">
-                <thead className="border-b border-[#dfdcd4] bg-[#efede6] text-xs sm:text-sm">
-                  <tr><th scope="col" className="p-3 text-left sm:p-5">Servicio</th><th scope="col" className="p-3 text-right">1 a 3 canciones</th><th scope="col" className="p-3 text-right sm:pr-5">4 canciones o más</th></tr>
-                </thead>
-                <tbody>{data.serviceRates.map((rate, i) => (
-                  <tr key={i} className="border-b border-[#ece9e1] last:border-0">
-                    <th scope="row" className="p-3 text-left font-semibold sm:p-5">{rate.name}</th>
-                    <td className="p-3 text-right tabular-nums">{money(rate.price)}</td>
-                    <td className="p-3 text-right font-bold tabular-nums sm:pr-5">{money(rate.bulkPrice)}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
+      <main id="inicio" className="min-h-screen overflow-hidden bg-[#111110] font-sans text-[#f0ede6]">
+        <MatiasIntro budgetTitle={title} portrait={data.profilePortrait} bio={data.profileBio} position={data.imagePositions?.profilePortrait} />
+        <section id="servicios" className="bg-[#f7f6f2] text-[#171717]">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-20">
+            <SectionHeading number="01" eyebrow="Mezcla y mastering" title="Servicios y tarifas" description="Precios por canción, en pesos argentinos." />
+            <div className="grid gap-5 md:grid-cols-3">
+              {data.serviceRates.map((rate, i) => (
+                <article key={i} className="group relative overflow-hidden rounded-[24px] border border-[#d5cfc3] bg-white p-6 shadow-sm transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-[#b79956] hover:shadow-[0_22px_46px_rgba(39,31,15,0.10)] motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:p-8">
+                  <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-[#d8ac43] transition-transform group-hover:scale-x-100 motion-reduce:transition-none" />
+                  <h3 className="text-2xl font-bold tracking-tight">{rate.name}</h3>
+                  <dl className="mt-7">
+                    <dt className="text-sm text-[#665943]">1 a 3 canciones</dt>
+                    <dd className="mt-1 text-4xl font-black tracking-tight">{money(rate.price)}</dd>
+                    <dt className="mt-6 border-t border-[#ded9cf] pt-5 text-sm text-[#665943]">4 canciones o más</dt>
+                    <dd className="mt-1 text-3xl font-bold text-[#98701f]">{money(rate.bulkPrice)}</dd>
+                  </dl>
+                </article>
+              ))}
             </div>
-          </section>
-          {data.terms && <section className="rounded-2xl border-l-4 border-[#d6af49] bg-white p-5 sm:p-7">
-            <h2 className="mb-2 text-xl font-bold">Forma de pago</h2>
-            <p className="leading-relaxed text-[#555149]">{data.terms}</p>
-          </section>}
-        </div>
+            {data.terms && <div className="mt-9 flex items-start gap-4 border-t border-[#d5cfc3] pt-6"><CalendarDays aria-hidden="true" className="mt-1 shrink-0 text-[#98701f]" /><div><h3 className="text-lg font-bold">Forma de pago</h3><p className="mt-1 leading-relaxed text-[#555149]">{data.terms}</p></div></div>}
+          </div>
+        </section>
+        <MatiasGear photos={data.gearPhotos} positions={data.imagePositions} />
+        <MatiasTracks />
+        <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-6 py-12">
+          <h2 className="text-2xl font-bold">¿Hablamos de tu proyecto?</h2>
+          <a className="rounded-full bg-[#e5bd42] px-6 py-3 font-bold text-[#171717] hover:bg-[#eed06a]" href="https://wa.me/543512289357">Consultar por WhatsApp ↗</a>
+        </footer>
       </main>
     );
   }
