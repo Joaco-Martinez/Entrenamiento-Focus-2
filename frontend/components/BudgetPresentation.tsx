@@ -280,7 +280,7 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
           </div>
         </section>
         <MatiasGear photos={data.gearPhotos} positions={data.imagePositions} />
-        <MatiasTracks />
+        <MatiasTracks links={data.spotifyTrackLinks} />
         <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-6 py-12">
           <h2 className="text-2xl font-bold">¿Hablamos de tu proyecto?</h2>
           <a className="rounded-full bg-[#e5bd42] px-6 py-3 font-bold text-[#171717] hover:bg-[#eed06a]" href="https://wa.me/543512289357">Consultar por WhatsApp ↗</a>

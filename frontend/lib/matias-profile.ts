@@ -94,3 +94,12 @@ export const tracks = [
 
 export const profileBio = 'Empecé como músico y eso me enseñó algo que solo te lo da estar de ese lado: entender qué siente el artista.\n\nCon más de 15 años especializándome en mezcla y mastering, combino fundamentos técnicos con decisiones artísticas para que el resultado final suene exactamente como tiene que sonar.';
 export const profilePortrait = "/Foto_sub_pagina_Mati.webp";
+
+export function spotifyTrackId(link: string): string | undefined {
+  const match = link.trim().match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([a-zA-Z0-9]{22})\/?(?:[?#].*)?$/i);
+  return match?.[1];
+}
+
+export function budgetTrackLinks(saved?: string[]) {
+  return tracks.map((track, i) => saved?.[i] ?? "https://open.spotify.com/track/" + track.spotifyId);
+}

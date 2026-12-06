@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { gearItems, tracks, profileBio, profilePortrait } from "@/lib/matias-profile";
+import { gearItems, tracks, spotifyTrackId, budgetTrackLinks, profileBio, profilePortrait } from "@/lib/matias-profile";
 import type { BudgetImagePosition } from "@/services/budgets.service";
 
 function cropStyle(position?: BudgetImagePosition) {
@@ -123,7 +123,23 @@ export function MatiasGear({ photos, positions }: { photos?: string[]; positions
   );
 }
 
-export function MatiasTracks() {
+export function SpotifySample({ id, title }: { id: string; title: string }) {
+  return (
+    <iframe
+      title={title}
+      src={`https://open.spotify.com/embed/track/${id}?utm_source=generator&theme=0`}
+      width="100%"
+      height="152"
+      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+      loading="lazy"
+      className="block w-full rounded-xl"
+      style={{ border: 0 }}
+    />
+  );
+}
+
+export function MatiasTracks({ links }: { links?: string[] }) {
+  const urls = budgetTrackLinks(links);
   return (
     <section
         id="trabajos"
@@ -144,25 +160,17 @@ export function MatiasTracks() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {tracks.map((track) => (
-              <article
-                key={track.spotifyId}
-                className="overflow-hidden rounded-xl border border-white/10 bg-black/40"
-              >
-                <iframe
-                  title={`${track.artist ? `${track.artist} - ` : ""}${
-                    track.title
-                  }`}
-                  src={`https://open.spotify.com/embed/track/${track.spotifyId}?utm_source=generator&theme=0`}
-                  width="100%"
-                  height="152"
-                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  loading="lazy"
-                  className="block w-full rounded-xl"
-                  style={{ border: 0 }}
-                />
-              </article>
-            ))}
+            {tracks.map((track, i) => {
+              const id = spotifyTrackId(urls[i]) ?? track.spotifyId;
+              return (
+                <article
+                  key={i}
+                  className="overflow-hidden rounded-xl border border-white/10 bg-black/40"
+                >
+                  <SpotifySample id={id} title={id === track.spotifyId ? [track.artist, track.title].filter(Boolean).join(" - ") : "Canción de muestra " + (i + 1)} />
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
