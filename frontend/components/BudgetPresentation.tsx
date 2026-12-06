@@ -1,3 +1,4 @@
+import styles from "./BudgetPresentation.module.css";
 import { MatiasIntro, MatiasGear, MatiasTracks } from "@/components/MatiasProfileSections";
 import type { CSSProperties } from "react";
 import { AnimatedHighlights } from "@/components/budgets/AnimatedHighlights";
@@ -216,7 +217,7 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
             <p className="mt-2 text-[#615c53]">Para proyectos de 1 a 3 canciones. Precios en pesos argentinos.</p>
             <div className="mt-7 grid gap-4 md:grid-cols-3">
               {data.serviceRates.map((rate, i) => (
-                <article key={i} className="flex flex-col rounded-3xl border border-[#474235] bg-[#20211e] p-6 text-[#f8f6f0] shadow-sm transition duration-300 hover:border-[#b89953] hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:p-8">
+                <article key={i} className={styles.serviceCard + " flex flex-col rounded-3xl border p-6 text-[#f8f6f0] shadow-sm transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:p-8"}>
                   <h3 className="text-2xl font-semibold tracking-tight">{rate.name}</h3>
                   <p className="mt-7 text-4xl font-bold tracking-tight text-[#edcd79]">{money(rate.price)}</p>
                   <p className="mt-2 text-sm text-[#e2dfd5]">2 pagos de {installment(rate.price)}</p>
