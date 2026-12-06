@@ -217,14 +217,16 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
             <p className="mt-2 text-[#615c53]">Para proyectos de 1 a 3 canciones. Precios en pesos argentinos.</p>
             <div className="mt-7 grid gap-4 md:grid-cols-3">
               {data.serviceRates.map((rate, i) => (
-                <article key={i} className={styles.serviceCard + " flex flex-col rounded-3xl border p-6 text-[#f8f6f0] shadow-sm transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:p-8"}>
-                  <h3 className="text-2xl font-semibold tracking-tight">{rate.name}</h3>
-                  <p className="mt-7 text-4xl font-bold tracking-tight text-[#edcd79]">{money(rate.price)}</p>
-                  <p className="mt-2 text-sm text-[#e2dfd5]">2 pagos de {installment(rate.price)}</p>
-                  <a href={"https://wa.me/543512289357?text=" + encodeURIComponent("Hola, Mati. Quiero consultar por " + rate.name + " para mi proyecto.")}
-                    className="mt-6 w-fit border-t border-[#565344] pt-4 text-sm font-semibold text-[#edcd79] underline-offset-4 hover:underline">
-                    Consultar por {rate.name} ↗
-                  </a>
+                <article key={i} className={styles.packCard + " rounded-3xl border p-6 sm:p-8"}>
+                  <h3 className="text-2xl font-semibold tracking-tight text-[#39382f]">{rate.name}</h3>
+                  <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{money(rate.price)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
+                  <div className="mt-5 border-t border-[#d8cbb2] pt-4 text-sm text-[#534f45]">
+                    <p>2 pagos de {installment(rate.price)}</p>
+                    <a href={"https://wa.me/543512289357?text=" + encodeURIComponent("Hola, Mati. Quiero consultar por " + rate.name + " para mi proyecto.")}
+                      className="mt-2 inline-block text-sm font-semibold text-[#805b19] underline-offset-4 hover:underline">
+                      Consultar por {rate.name} ↗
+                    </a>
+                  </div>
                 </article>
               ))}
             </div>

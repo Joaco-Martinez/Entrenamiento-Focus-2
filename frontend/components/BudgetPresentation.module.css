@@ -1,28 +1,7 @@
-.serviceCard {
-  border-color: #8a754b;
-  background-color: #232624;
-  background-image:
-    radial-gradient(ellipse at 100% 0%, rgb(199 165 101 / 15%), transparent 60%),
-    repeating-radial-gradient(ellipse at 115% -35%, transparent 0 17px, rgb(225 201 155 / 4%) 18px, transparent 19px 34px),
-    linear-gradient(120deg, #303330, #202320 65%, #282925);
-}
-
-.serviceCard:focus-within {
-  border-color: #c2a462;
-}
-
-@media (hover: hover) {
-  .serviceCard:hover {
-    border-color: #c2a462;
-  }
-}
-
-.serviceCard,
 .packCard {
   position: relative;
 }
 
-.serviceCard::before,
 .packCard::before {
   content: "";
   position: absolute;
