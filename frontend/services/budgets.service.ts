@@ -11,7 +11,7 @@ export type BudgetContent = {
   profilePortrait?: string;
   profileBio?: string;
   gearPhotos?: string[];
-  arsPerUsd?: number;
+
   serviceRates?: { name: string; price: number; bulkPrice: number; usdPrice?: number; usdBulkPrice?: number }[];
   currency?: BudgetCurrency;
   brand: string; subtitle: string; accent: string; producerName?: string; highlights?: BudgetHighlight[];
@@ -28,7 +28,7 @@ export type Budget = { id: string; shareToken: string; shareAlias?: string | nul
 export const budgetsService = {
   list: (producer: BudgetProducer) => apiFetch("/budgets/admin?producer=" + producer) as Promise<{ budgets: Budget[] }>,
   create: (payload: { producer: BudgetProducer; title: string; clientName: string; content: BudgetContent; shared: boolean }) => apiFetch("/budgets/admin", { method: "POST", body: JSON.stringify(payload) }) as Promise<{ budget: Budget }>,
-  update: (id: string, producer: BudgetProducer, payload: { title: string; clientName: string; content: BudgetContent; shared: boolean }) => apiFetch("/budgets/admin/" + encodeURIComponent(id) + "?producer=" + producer, { method: "PUT", body: JSON.stringify(payload) }) as Promise<{ budget: Budget }>,
+  update: (id: string, producer: BudgetProducer, payload: { expectedUpdatedAt?: string; title: string; clientName: string; content: BudgetContent; shared: boolean }) => apiFetch("/budgets/admin/" + encodeURIComponent(id) + "?producer=" + producer, { method: "PUT", body: JSON.stringify(payload) }) as Promise<{ budget: Budget }>,
   remove: (id: string, producer: BudgetProducer) => apiFetch("/budgets/admin/" + encodeURIComponent(id) + "?producer=" + producer, { method: "DELETE" }),
   getShared: (token: string) => apiFetch("/budgets/share/" + encodeURIComponent(token)) as Promise<{ budget: Pick<Budget, "title" | "clientName" | "content" | "updatedAt"> }>,
   uploadImage: (file: File) => { const form = new FormData(); form.append("image", file); return apiFetch("/budgets/admin/image", { method: "POST", body: form }) as Promise<{ url: string }> },

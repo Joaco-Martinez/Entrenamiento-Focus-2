@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import BudgetsEditor from "@/components/admin/BudgetsEditor";
 
 export default function MatiBudgetsDolaresPage() {
-  redirect("/admin/presupuestos/mati/pesos#tarifas");
+  return <BudgetsEditor producer="mati" currency="USD" />;
 }

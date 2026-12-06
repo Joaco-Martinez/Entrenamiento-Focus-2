@@ -14,7 +14,7 @@ const btn = "rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm fon
 export default function BudgetsEditor({ producer, currency = "ARS" }: { producer: BudgetProducer; currency?: BudgetCurrency }) {
   const defaultBudget = budgetDefaultFor(producer, currency);
   const isMati = producer === "mati";
-  const fixedAlias = !isMati ? "knno" : currency === "ARS" ? "presupuestomati.mixer" : null;
+  const fixedAlias = !isMati ? "knno" : "presupuestomati.mixer";
   const fixedBudget = fixedAlias !== null;
   const currencyName = currency === "USD" ? "dólares" : "pesos";
   const ownerLabel = producer === "fran" ? "Fran" : "Mati";
@@ -26,10 +26,6 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
   const [clientName, setClientName] = useState("Presentación general");
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [quotation, setQuotation] = useState("");
-  const exchangeRate = Number(quotation.trim().replace(",", "."));
-  const validRate = /^\d+(?:[.,]\d+)?$/.test(quotation.trim()) && Number.isFinite(exchangeRate) && exchangeRate > 0;
-  const usd = (ars: number) => Math.round(ars / exchangeRate * 100) / 100;
   const [notice, setNotice] = useState("");
 
   const refresh = async () => {
@@ -75,7 +71,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       initialContent.playlistUrl = defaultBudget.playlistUrl;
     }
     if (isMati) {
-      initialContent.currency = currency;
+      initialContent.currency = "ARS";
       initialContent.terms = cleanMatiTerms(initialContent.terms ?? "");
       initialContent.note = cleanMatiNote(initialContent.note ?? "");
     }
@@ -84,7 +80,6 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       initialContent.profileBio ??= profileBio;
       initialContent.gearPhotos ??= gearItems.map(item => item.image);
     }
-    setQuotation(initialContent.arsPerUsd?.toString().replace(".", ",") ?? "");
     setContent(initialContent);
     setNotice("");
     setHasUnsavedChanges(false);
@@ -95,24 +90,17 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       setNotice("Completá el título y destinatario.");
       return;
     }
-    const convert = fixedAlias === "presupuestomati.mixer" && !!content.serviceRates;
-    if (convert && (quotation || content.arsPerUsd) && !validRate) {
-      setNotice("Ingresá una cotización mayor que cero, sin separador de miles.");
+    if (isMati && currency === "USD" && !hasPublishedUsdRates(content)) {
+      setNotice("Completá las tarifas en dólares de cada servicio antes de guardar.");
       return;
     }
     setBusy(true);
     setNotice("");
     try {
       // Guardar genera/activa automáticamente el enlace privado, sin casilla adicional.
-      const currencyContent = isMati ? { ...content, currency, terms: cleanMatiTerms(content.terms ?? ""), note: cleanMatiNote(content.note ?? "") } : content;
-      if (convert && validRate && content.serviceRates) {
-        currencyContent.arsPerUsd = exchangeRate;
-        currencyContent.serviceRates = content.serviceRates.map(rate => ({
-          ...rate, usdPrice: usd(rate.price), usdBulkPrice: usd(rate.bulkPrice),
-        }));
-      }
+      const currencyContent = isMati ? { ...content, currency: "ARS" as const, terms: cleanMatiTerms(content.terms ?? ""), note: cleanMatiNote(content.note ?? "") } : content;
       const result = selected
-        ? await budgetsService.update(selected.id, producer, { title, clientName, content: currencyContent, shared: true })
+        ? await budgetsService.update(selected.id, producer, { expectedUpdatedAt: selected.updatedAt, title, clientName, content: currencyContent, shared: true })
         : await budgetsService.create({ producer, title, clientName, content: currencyContent, shared: true });
       setSelected(result.budget);
       setContent(result.budget.content);
@@ -222,7 +210,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
     if (!artistPath) return;
     try {
       const url = new URL(artistPath, window.location.origin);
-      if (usd) url.searchParams.set("moneda", "USD");
+      if (usd || currency === "USD") url.searchParams.set("moneda", "USD");
       if (selected?.shareAlias && url.hostname === "www.entrenamientofocus.com.ar") {
         url.hostname = "entrenamientofocus.com.ar";
       }
@@ -248,20 +236,20 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       <button
         type="button"
         onClick={() => { void copyArtistLink(); }}
-        disabled={!artistPath || busy}
+        disabled={!artistPath || busy || (currency === "USD" && !hasPublishedUsdRates(selected?.content))}
         title={artistPath ? "Copiar el enlace de la versión guardada" : "Primero guardá para generar el enlace"}
         className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e5bd42]/40 bg-[#e5bd42]/10 px-4 py-2 text-sm font-semibold text-[#f4d67d] transition-colors hover:bg-[#e5bd42]/20 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Copy className="h-4 w-4" aria-hidden="true" />
-        {fixedAlias === "presupuestomati.mixer" ? "Copiar enlace en pesos" : "Copiar enlace"}
+        {fixedAlias === "presupuestomati.mixer" ? "Copiar enlace en " + currencyName : "Copiar enlace"}
       </button>
-      {fixedAlias === "presupuestomati.mixer" && artistPath && (
+      {fixedAlias === "presupuestomati.mixer" && currency === "ARS" && artistPath && (
         <button type="button" className={btn + " disabled:opacity-40"} disabled={busy || !hasPublishedUsdRates(selected?.content)}
           onClick={() => { void copyArtistLink(true); }}>Copiar enlace en dólares</button>
       )}
       {artistPath ? (
         <a
-          href={artistPath}
+          href={artistPath + (currency === "USD" ? "?moneda=USD" : "")}
           target="_blank"
           rel="noopener noreferrer"
           title="Abrir la página del artista, con la última versión guardada"
@@ -338,7 +326,23 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
           </p>
 
           <div className="space-y-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-            {isMati && currency === "ARS" && content.serviceRates ? (
+            {isMati && currency === "USD" && content.serviceRates ? (
+              <section className="space-y-4">
+                <h2 className="text-xl font-bold">Tarifas por canción en dólares</h2>
+                {content.serviceRates.map((rate, index, rates) => (
+                  <fieldset key={index} className="grid gap-4 rounded-xl border border-white/10 p-4 sm:grid-cols-2">
+                    <legend className="px-2 font-semibold">{rate.name}</legend>
+                    {(["usdPrice", "usdBulkPrice"] as const).map(field => (
+                      <label key={field} className="text-sm">{field === "usdPrice" ? "1 a 3 canciones" : "4 canciones o más"} · USD
+                        <input type="number" min="0.01" step="0.01" className={inputClass} value={rate[field] ?? ""}
+                          onChange={e => patch("serviceRates", rates.map((row, i) => i === index
+                            ? { ...row, [field]: e.target.value ? Math.round(Number(e.target.value) * 100) / 100 : undefined } : row))} />
+                      </label>
+                    ))}
+                  </fieldset>
+                ))}
+              </section>
+            ) : isMati && content.serviceRates ? (
               <>
                 <label className="block space-y-2 text-sm">Título
                   <input className={inputClass} value={title} onChange={e => { setTitle(e.target.value); setHasUnsavedChanges(true); }} />
@@ -349,11 +353,6 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                 </section>
                 <section className="space-y-4">
                   <h2 id="tarifas" className="text-xl font-bold">Tarifas por canción</h2>
-                  <label className="block max-w-md space-y-2 text-sm">Pesos argentinos por 1 dólar (USD)
-                    <input inputMode="decimal" className={inputClass} placeholder="Ej. 1501,29" value={quotation}
-                      onChange={e => { setQuotation(e.target.value); setHasUnsavedChanges(true); }} />
-                  </label>
-                  <p className="text-sm text-white/70">Ingresá la cotización sin separador de miles. Al guardar, se actualizan los servicios y los packs en dólares.</p>
                   {content.serviceRates.map((rate, index, rates) => {
                     const updateRate = (changes: Partial<typeof rate>) =>
                       patch("serviceRates", rates.map((row, i) => i === index ? { ...row, ...changes } : row));
@@ -362,7 +361,6 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                         <label className="text-sm">Servicio<input className={inputClass} value={rate.name} onChange={e => updateRate({ name: e.target.value })} /></label>
                         <label className="text-sm">1 a 3 canciones · ARS<input type="number" min={0} className={inputClass} value={rate.price} onChange={e => updateRate({ price: Math.max(0, Number(e.target.value)) })} /></label>
                         <label className="text-sm">4 canciones o más · ARS<input type="number" min={0} className={inputClass} value={rate.bulkPrice} onChange={e => updateRate({ bulkPrice: Math.max(0, Number(e.target.value)) })} /></label>
-                        {validRate && <p className="text-sm text-white/70 sm:col-span-3">Por canción: US$ {usd(rate.price).toLocaleString("es-AR")} · Desde 4 canciones: US$ {usd(rate.bulkPrice).toLocaleString("es-AR")}</p>}
                       </div>
                     );
                   })}

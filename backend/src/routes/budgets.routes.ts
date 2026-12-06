@@ -57,7 +57,12 @@ budgetsRoutes.put("/admin/:id", ...admin, asyncHandler(async (req, res) => {
   const { clientName, title, content, shared } = req.body;
   const producer = parseProducer(req.query.producer);
   if (typeof clientName !== "string" || !clientName.trim() || typeof title !== "string" || !title.trim() || !content || typeof content !== "object" || Array.isArray(content) || typeof shared !== "boolean") throw new ApiError(400, "Datos inválidos");
-  const budget = await prisma.budgetProposal.update({ where: { id: req.params.id, producer }, data: { clientName: clientName.slice(0,160), title: title.slice(0,200), content, shared } });
+  const expected = req.body.expectedUpdatedAt;
+  if (expected !== undefined && (typeof expected !== "string" || !Number.isFinite(Date.parse(expected)))) throw new ApiError(400, "Versión inválida");
+  const budget = await prisma.budgetProposal.update({ where: { id: req.params.id, producer, ...(expected ? { updatedAt: new Date(expected) } : {}) }, data: { clientName: clientName.slice(0,160), title: title.slice(0,200), content, shared } }).catch(error => {
+    if (expected && error.code === "P2025") throw new ApiError(409, "El presupuesto se actualizó en otra pestaña. Recargá el panel antes de guardar.");
+    throw error;
+  });
   res.json({ budget });
 }));
 
