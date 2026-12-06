@@ -32,7 +32,9 @@ budgetsRoutes.get("/share/:token", asyncHandler(async (req, res) => {
   const data = await prisma.budgetProposal.findUnique({ where });
   if (!data?.shared) throw new ApiError(404, "Presupuesto no disponible");
   res.setHeader("Cache-Control", "private, no-store");
-  res.json({ budget: { title: data.title, clientName: data.clientName, producer: data.producer, content: data.content, updatedAt: data.updatedAt } });
+  const content = data.content;
+  if (content && typeof content === "object" && !Array.isArray(content)) delete content.arsPerUsd;
+  res.json({ budget: { title: data.title, clientName: data.clientName, producer: data.producer, content, updatedAt: data.updatedAt } });
 }));
 
 budgetsRoutes.get("/admin", ...admin, asyncHandler(async (req, res) => {

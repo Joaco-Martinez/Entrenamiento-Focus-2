@@ -11,6 +11,7 @@ export type BudgetContent = {
   profilePortrait?: string;
   profileBio?: string;
   gearPhotos?: string[];
+  arsPerUsd?: number;
   serviceRates?: { name: string; price: number; bulkPrice: number; usdPrice?: number; usdBulkPrice?: number }[];
   currency?: BudgetCurrency;
   brand: string; subtitle: string; accent: string; producerName?: string; highlights?: BudgetHighlight[];
