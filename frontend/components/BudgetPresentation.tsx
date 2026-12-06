@@ -22,7 +22,7 @@ import {
   Wallet,
   WalletCards,
 } from "lucide-react";
-import { cleanMatiNote, cleanMatiTerms, type BudgetContent, type BudgetProducer } from "@/services/budgets.service";
+import { hasPublishedUsdRates, cleanMatiNote, cleanMatiTerms, type BudgetContent, type BudgetProducer } from "@/services/budgets.service";
 
 type Props = {
   data: BudgetContent;
@@ -228,14 +228,14 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-20">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Servicios por canción</h2>
             {currencySwitch && (
-              <nav aria-label="Moneda del presupuesto" className="mt-4 flex gap-2">
-                {[{ label: "Pesos", usd: false }, { label: "Dólares", usd: true }].map(({ label, usd }) => (
-                  <a key={label} aria-current={usd === displayUsd ? "page" : undefined}
-                    href={"/Mati.mixer-Presupuesto" + (usd ? "?moneda=USD" : "") + "#servicios"}
-                    className={"rounded-full border px-4 py-1.5 text-sm font-semibold " + (usd === displayUsd ? "border-[#805b19] bg-[#805b19] text-white" : "border-[#d8cbb2] text-[#615c53]")}>{label}</a>
-                ))}
-              </nav>
+              <a href={"/Mati.mixer-Presupuesto" + (displayUsd ? "" : "?moneda=USD") + "#servicios"}
+                className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e5bd42] px-6 py-3 font-bold text-[#191919] transition-colors hover:bg-[#f1cc5d] focus-visible:outline-2 sm:w-auto">
+                {displayUsd ? "Ver presupuesto en pesos argentinos (ARS)" : "Ver presupuesto en dólares (USD)"} ↔
+              </a>
             )}
+            {displayUsd && !hasPublishedUsdRates(data) ? (
+              <p className="mt-7 rounded-2xl bg-white p-6">Las tarifas en dólares estarán disponibles próximamente.</p>
+            ) : <>
             <div className="mt-7 grid gap-4 md:grid-cols-3">
               {rates.map((rate, i) => (
                 <article key={i} className={styles.packCard + " rounded-3xl border p-6 sm:p-8"}>
@@ -274,6 +274,8 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
                 ))}
               </div>
             </section>
+            </>}
+
           </div>
         </section>
         <MatiasGear photos={data.gearPhotos} positions={data.imagePositions} />
