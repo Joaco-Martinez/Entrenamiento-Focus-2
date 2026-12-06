@@ -1,3 +1,4 @@
+import { matiBudgetPath } from "@/lib/budget-link";
 import styles from "./BudgetPresentation.module.css";
 import { MatiasIntro, MatiasGear, MatiasTracks } from "@/components/MatiasProfileSections";
 import type { CSSProperties } from "react";
@@ -228,7 +229,7 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-20">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Servicios por canción</h2>
             {currencySwitch && (
-              <a href={"/Mati.mixer-Presupuesto" + (displayUsd ? "" : "?moneda=USD") + "#servicios"}
+              <a href={matiBudgetPath(displayUsd ? "ARS" : "USD") + "#servicios"}
                 className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e5bd42] px-6 py-3 font-bold text-[#191919] transition-colors hover:bg-[#f1cc5d] focus-visible:outline-2 sm:w-auto">
                 {displayUsd ? "Ver presupuesto en pesos (ARS)" : "Ver presupuesto en dólares (USD)"} ↔
               </a>
