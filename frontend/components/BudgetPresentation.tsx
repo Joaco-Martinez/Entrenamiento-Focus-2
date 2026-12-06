@@ -230,7 +230,7 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
             {currencySwitch && (
               <a href={"/Mati.mixer-Presupuesto" + (displayUsd ? "" : "?moneda=USD") + "#servicios"}
                 className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e5bd42] px-6 py-3 font-bold text-[#191919] transition-colors hover:bg-[#f1cc5d] focus-visible:outline-2 sm:w-auto">
-                {displayUsd ? "Ver presupuesto en pesos argentinos (ARS)" : "Ver presupuesto en dólares (USD)"} ↔
+                {displayUsd ? "Ver presupuesto en pesos (ARS)" : "Ver presupuesto en dólares (USD)"} ↔
               </a>
             )}
             {displayUsd && !hasPublishedUsdRates(data) ? (
