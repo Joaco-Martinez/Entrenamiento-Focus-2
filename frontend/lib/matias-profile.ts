@@ -95,9 +95,28 @@ export const tracks = [
 export const profileBio = 'Empecé como músico y eso me enseñó algo que solo te lo da estar de ese lado: entender qué siente el artista.\n\nCon más de 15 años especializándome en mezcla y mastering, combino fundamentos técnicos con decisiones artísticas para que el resultado final suene exactamente como tiene que sonar.';
 export const profilePortrait = "/Foto_sub_pagina_Mati.webp";
 
-export function spotifyTrackId(link: string): string | undefined {
-  const match = link.trim().match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([a-zA-Z0-9]{22})\/?(?:[?#].*)?$/i);
-  return match?.[1];
+export type TrackSample = { provider: "youtube" | "spotify"; id: string };
+
+export function parseTrackSample(link: string): TrackSample | undefined {
+  let url: URL;
+  try {
+    url = new URL(link.trim());
+  } catch {
+    return;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return;
+  const path = url.pathname.replace(/\/$/, "");
+  if (url.hostname === "open.spotify.com") {
+    const id = path.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([a-zA-Z0-9]{22})$/i)?.[1];
+    return id ? { provider: "spotify", id } : undefined;
+  }
+  let id;
+  if (url.hostname === "youtu.be") {
+    id = path.slice(1);
+  } else if (["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"].includes(url.hostname)) {
+    id = path === "/watch" ? url.searchParams.get("v") : path.match(/^\/(?:shorts|live|embed)\/([^/]+)$/)?.[1];
+  }
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? { provider: "youtube", id } : undefined;
 }
 
 export function budgetTrackLinks(saved?: string[]) {
