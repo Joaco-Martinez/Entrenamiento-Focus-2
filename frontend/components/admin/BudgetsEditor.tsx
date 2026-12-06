@@ -26,6 +26,10 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
   const [clientName, setClientName] = useState("Presentación general");
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [quotation, setQuotation] = useState("");
+  const exchangeRate = Number(quotation.trim().replace(",", "."));
+  const validRate = /^\d+(?:[.,]\d+)?$/.test(quotation.trim()) && Number.isFinite(exchangeRate) && exchangeRate > 0;
+  const usd = (ars: number) => Math.round(ars / exchangeRate * 100) / 100;
   const [notice, setNotice] = useState("");
 
   const refresh = async () => {
@@ -80,6 +84,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       initialContent.profileBio ??= profileBio;
       initialContent.gearPhotos ??= gearItems.map(item => item.image);
     }
+    setQuotation(initialContent.arsPerUsd?.toString().replace(".", ",") ?? "");
     setContent(initialContent);
     setNotice("");
     setHasUnsavedChanges(false);
@@ -90,15 +95,27 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       setNotice("Completá el título y destinatario.");
       return;
     }
+    const convert = fixedAlias === "presupuestomati.mixer" && !!content.serviceRates;
+    if (convert && (quotation || content.arsPerUsd) && !validRate) {
+      setNotice("Ingresá una cotización mayor que cero, sin separador de miles.");
+      return;
+    }
     setBusy(true);
     setNotice("");
     try {
       // Guardar genera/activa automáticamente el enlace privado, sin casilla adicional.
       const currencyContent = isMati ? { ...content, currency, terms: cleanMatiTerms(content.terms ?? ""), note: cleanMatiNote(content.note ?? "") } : content;
+      if (convert && validRate && content.serviceRates) {
+        currencyContent.arsPerUsd = exchangeRate;
+        currencyContent.serviceRates = content.serviceRates.map(rate => ({
+          ...rate, usdPrice: usd(rate.price), usdBulkPrice: usd(rate.bulkPrice),
+        }));
+      }
       const result = selected
         ? await budgetsService.update(selected.id, producer, { title, clientName, content: currencyContent, shared: true })
         : await budgetsService.create({ producer, title, clientName, content: currencyContent, shared: true });
       setSelected(result.budget);
+      setContent(result.budget.content);
       setHasUnsavedChanges(false);
       setNotice(selected?.shared
         ? "Cambios guardados. El enlace del artista ya está actualizado."
@@ -332,7 +349,11 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                 </section>
                 <section className="space-y-4">
                   <h2 id="tarifas" className="text-xl font-bold">Tarifas por canción</h2>
-                  <p className="text-sm text-white/70">Para habilitar el enlace en dólares, completá las dos tarifas en USD de cada servicio y guardá los cambios.</p>
+                  <label className="block max-w-md space-y-2 text-sm">Pesos argentinos por 1 dólar (USD)
+                    <input inputMode="decimal" className={inputClass} placeholder="Ej. 1501,29" value={quotation}
+                      onChange={e => { setQuotation(e.target.value); setHasUnsavedChanges(true); }} />
+                  </label>
+                  <p className="text-sm text-white/70">Ingresá la cotización sin separador de miles. Al guardar, se actualizan los servicios y los packs en dólares.</p>
                   {content.serviceRates.map((rate, index, rates) => {
                     const updateRate = (changes: Partial<typeof rate>) =>
                       patch("serviceRates", rates.map((row, i) => i === index ? { ...row, ...changes } : row));
@@ -341,8 +362,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                         <label className="text-sm">Servicio<input className={inputClass} value={rate.name} onChange={e => updateRate({ name: e.target.value })} /></label>
                         <label className="text-sm">1 a 3 canciones · ARS<input type="number" min={0} className={inputClass} value={rate.price} onChange={e => updateRate({ price: Math.max(0, Number(e.target.value)) })} /></label>
                         <label className="text-sm">4 canciones o más · ARS<input type="number" min={0} className={inputClass} value={rate.bulkPrice} onChange={e => updateRate({ bulkPrice: Math.max(0, Number(e.target.value)) })} /></label>
-                        <label className="text-sm sm:col-start-2">1 a 3 canciones · USD<input type="number" min="0.01" step="0.01" className={inputClass} value={rate.usdPrice ?? ""} onChange={e => updateRate({ usdPrice: e.target.value ? Number(e.target.value) : undefined })} /></label>
-                        <label className="text-sm">4 canciones o más · USD<input type="number" min="0.01" step="0.01" className={inputClass} value={rate.usdBulkPrice ?? ""} onChange={e => updateRate({ usdBulkPrice: e.target.value ? Number(e.target.value) : undefined })} /></label>
+                        {validRate && <p className="text-sm text-white/70 sm:col-span-3">Por canción: US$ {usd(rate.price).toLocaleString("es-AR")} · Desde 4 canciones: US$ {usd(rate.bulkPrice).toLocaleString("es-AR")}</p>}
                       </div>
                     );
                   })}

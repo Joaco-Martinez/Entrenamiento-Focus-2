@@ -210,7 +210,12 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
   if (producer === "mati" && data.currency !== "USD" && data.serviceRates) {
     const formatter = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
     const formatPrice = (value: number) => (displayUsd ? "US$" : "$") + formatter.format(value);
-    const installment = (total: number) => formatPrice(total / 2);
+    const installments = (total: number) => {
+      const cents = Math.round(total * 100);
+      if (cents % 2 === 0) return "2 pagos de " + formatPrice(total / 2);
+      return "1 pago de " + formatPrice(Math.floor(cents / 2) / 100) +
+        " y otro de " + formatPrice(Math.ceil(cents / 2) / 100);
+    };
     const rates = data.serviceRates.map(rate => ({
       ...rate,
       price: displayUsd ? rate.usdPrice! : rate.price,
@@ -237,7 +242,7 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
                   <h3 className="text-2xl font-semibold tracking-tight text-[#39382f]">{rate.name}</h3>
                   <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{formatPrice(rate.price)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
                   <div className="mt-5 border-t border-[#d8cbb2] pt-4 text-sm text-[#534f45]">
-                    <p>2 pagos de {installment(rate.price)}</p>
+                    <p>{installments(rate.price)}</p>
                     <a href={"https://wa.me/543512289357?text=" + encodeURIComponent("Hola, Mati. Quiero consultar por " + rate.name + " para mi proyecto.")}
                       className="mt-2 inline-block text-sm font-semibold text-[#805b19] underline-offset-4 hover:underline">
                       Consultar por {rate.name} ↗
@@ -263,7 +268,7 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
                     <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{formatPrice(rate.bulkPrice)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
                     <div className="mt-5 border-t border-[#d8cbb2] pt-4 text-sm text-[#534f45]">
                       <p>4 canciones: <strong className="text-lg text-[#39382f]">{formatPrice(rate.bulkPrice * 4)}</strong></p>
-                      <p className="mt-1">2 pagos de {installment(rate.bulkPrice * 4)}</p>
+                      <p className="mt-1">{installments(rate.bulkPrice * 4)}</p>
                     </div>
                   </article>
                 ))}
