@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { budgetsService, budgetDefaultFor, cleanMatiNote, cleanMatiTerms, type Budget, type BudgetContent, type BudgetProducer, type BudgetCurrency } from "@/services/budgets.service";
+import { hasPublishedUsdRates, budgetsService, budgetDefaultFor, cleanMatiNote, cleanMatiTerms, type Budget, type BudgetContent, type BudgetProducer, type BudgetCurrency } from "@/services/budgets.service";
 import BudgetImageEditor from "@/components/budgets/BudgetImageEditor";
 import type { BudgetImagePosition } from "@/services/budgets.service";
 import { gearItems, profilePortrait, profileBio } from "@/lib/matias-profile";
@@ -201,10 +201,11 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
   // Siempre se abre la versión guardada, igual que la que recibe el artista.
   // No se ofrecen enlaces de presupuestos que todavía son borradores.
   const artistPath = selected?.shared ? budgetSharePath(selected.shareToken, selected.shareAlias) : null;
-  const copyArtistLink = async () => {
+  const copyArtistLink = async (usd = false) => {
     if (!artistPath) return;
     try {
       const url = new URL(artistPath, window.location.origin);
+      if (usd) url.searchParams.set("moneda", "USD");
       if (selected?.shareAlias && url.hostname === "www.entrenamientofocus.com.ar") {
         url.hostname = "entrenamientofocus.com.ar";
       }
@@ -235,8 +236,12 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
         className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e5bd42]/40 bg-[#e5bd42]/10 px-4 py-2 text-sm font-semibold text-[#f4d67d] transition-colors hover:bg-[#e5bd42]/20 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Copy className="h-4 w-4" aria-hidden="true" />
-        Copiar enlace
+        {fixedAlias === "presupuestomati.mixer" ? "Copiar enlace en pesos" : "Copiar enlace"}
       </button>
+      {fixedAlias === "presupuestomati.mixer" && artistPath && (
+        <button type="button" className={btn + " disabled:opacity-40"} disabled={busy || !hasPublishedUsdRates(selected?.content)}
+          onClick={() => { void copyArtistLink(true); }}>Copiar enlace en dólares</button>
+      )}
       {artistPath ? (
         <a
           href={artistPath}
@@ -326,15 +331,18 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                   {textInput("profileBio", "Mi presentación", true)}
                 </section>
                 <section className="space-y-4">
-                  <h2 className="text-xl font-bold">Tarifas por canción · ARS</h2>
+                  <h2 id="tarifas" className="text-xl font-bold">Tarifas por canción</h2>
+                  <p className="text-sm text-white/70">Para habilitar el enlace en dólares, completá las dos tarifas en USD de cada servicio y guardá los cambios.</p>
                   {content.serviceRates.map((rate, index, rates) => {
                     const updateRate = (changes: Partial<typeof rate>) =>
                       patch("serviceRates", rates.map((row, i) => i === index ? { ...row, ...changes } : row));
                     return (
                       <div key={index} className="grid gap-3 rounded-xl border border-white/10 p-4 sm:grid-cols-3">
                         <label className="text-sm">Servicio<input className={inputClass} value={rate.name} onChange={e => updateRate({ name: e.target.value })} /></label>
-                        <label className="text-sm">1 a 3 canciones<input type="number" min={0} className={inputClass} value={rate.price} onChange={e => updateRate({ price: Math.max(0, Number(e.target.value)) })} /></label>
-                        <label className="text-sm">4 canciones o más<input type="number" min={0} className={inputClass} value={rate.bulkPrice} onChange={e => updateRate({ bulkPrice: Math.max(0, Number(e.target.value)) })} /></label>
+                        <label className="text-sm">1 a 3 canciones · ARS<input type="number" min={0} className={inputClass} value={rate.price} onChange={e => updateRate({ price: Math.max(0, Number(e.target.value)) })} /></label>
+                        <label className="text-sm">4 canciones o más · ARS<input type="number" min={0} className={inputClass} value={rate.bulkPrice} onChange={e => updateRate({ bulkPrice: Math.max(0, Number(e.target.value)) })} /></label>
+                        <label className="text-sm sm:col-start-2">1 a 3 canciones · USD<input type="number" min="0.01" step="0.01" className={inputClass} value={rate.usdPrice ?? ""} onChange={e => updateRate({ usdPrice: e.target.value ? Number(e.target.value) : undefined })} /></label>
+                        <label className="text-sm">4 canciones o más · USD<input type="number" min="0.01" step="0.01" className={inputClass} value={rate.usdBulkPrice ?? ""} onChange={e => updateRate({ usdBulkPrice: e.target.value ? Number(e.target.value) : undefined })} /></label>
                       </div>
                     );
                   })}
