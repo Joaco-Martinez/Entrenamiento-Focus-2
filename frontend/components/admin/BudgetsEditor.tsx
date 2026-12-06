@@ -340,6 +340,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
                   })}
                 </section>
                 {textInput("terms", "Forma de pago", true)}
+                {textInput("paymentMethods", "Medios de pago aceptados (opcional)")}
                 <details className="rounded-xl border border-white/10 p-4">
                   <summary className="cursor-pointer text-lg font-semibold">Fotos de los equipos</summary>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
