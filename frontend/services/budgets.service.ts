@@ -10,6 +10,7 @@ export const defaultImagePosition: BudgetImagePosition = { x: 50, y: 50, zoom: 1
 export type BudgetContent = {
   profilePortrait?: string;
   profileBio?: string;
+  spotifyTrackLinks?: string[];
   gearPhotos?: string[];
 
   serviceRates?: { name: string; price: number; bulkPrice: number; usdPrice?: number; usdBulkPrice?: number }[];
