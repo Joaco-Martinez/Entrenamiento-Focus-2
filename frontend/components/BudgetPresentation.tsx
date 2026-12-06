@@ -205,27 +205,51 @@ function StudioImage({ url, index, featured = false, style }: { url: string; ind
 
 export function BudgetPresentation({ data, title, clientName, producer = "fran", showFloatingWhatsApp = true }: Props) {
   if (producer === "mati" && data.currency !== "USD" && data.serviceRates) {
+    const ars = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+    const installment = (total: number) => "$" + ars.format(total / 2);
     return (
       <main id="inicio" className="min-h-screen overflow-hidden bg-[#111110] font-sans text-[#f0ede6]">
         <MatiasIntro budgetTitle={title} portrait={data.profilePortrait} bio={data.profileBio} position={data.imagePositions?.profilePortrait} />
         <section id="servicios" className="bg-[#f7f6f2] text-[#171717]">
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-20">
-            <SectionHeading number="01" eyebrow="Mezcla y mastering" title="Servicios y tarifas" description="Precios por canción, en pesos argentinos." />
-            <div className="grid gap-5 md:grid-cols-3">
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Servicios por canción</h2>
+            <p className="mt-2 text-[#615c53]">Para proyectos de 1 a 3 canciones. Precios en pesos argentinos.</p>
+            <div className="mt-7 grid gap-4 md:grid-cols-3">
               {data.serviceRates.map((rate, i) => (
-                <article key={i} className="group relative overflow-hidden rounded-[24px] border border-[#d5cfc3] bg-white p-6 shadow-sm transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-[#b79956] hover:shadow-[0_22px_46px_rgba(39,31,15,0.10)] motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:p-8">
-                  <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-[#d8ac43] transition-transform group-hover:scale-x-100 motion-reduce:transition-none" />
-                  <h3 className="text-2xl font-bold tracking-tight">{rate.name}</h3>
-                  <dl className="mt-7">
-                    <dt className="text-sm text-[#665943]">1 a 3 canciones</dt>
-                    <dd className="mt-1 text-4xl font-black tracking-tight">{money(rate.price)}</dd>
-                    <dt className="mt-6 border-t border-[#ded9cf] pt-5 text-sm text-[#665943]">4 canciones o más</dt>
-                    <dd className="mt-1 text-3xl font-bold text-[#98701f]">{money(rate.bulkPrice)}</dd>
-                  </dl>
+                <article key={i} className="flex flex-col rounded-3xl border border-[#474235] bg-[#20211e] p-6 text-[#f8f6f0] shadow-sm transition duration-300 hover:border-[#b89953] hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none sm:p-8">
+                  <h3 className="text-2xl font-semibold tracking-tight">{rate.name}</h3>
+                  <p className="mt-7 text-4xl font-bold tracking-tight text-[#edcd79]">{money(rate.price)}</p>
+                  <p className="mt-2 text-sm text-[#e2dfd5]">2 pagos de {installment(rate.price)}</p>
+                  <a href={"https://wa.me/543512289357?text=" + encodeURIComponent("Hola, Mati. Quiero consultar por " + rate.name + " para mi proyecto.")}
+                    className="mt-6 w-fit border-t border-[#565344] pt-4 text-sm font-semibold text-[#edcd79] underline-offset-4 hover:underline">
+                    Consultar por {rate.name} ↗
+                  </a>
                 </article>
               ))}
             </div>
-            {data.terms && <div className="mt-9 flex items-start gap-4 border-t border-[#d5cfc3] pt-6"><CalendarDays aria-hidden="true" className="mt-1 shrink-0 text-[#98701f]" /><div><h3 className="text-lg font-bold">Forma de pago</h3><p className="mt-1 leading-relaxed text-[#555149]">{data.terms}</p></div></div>}
+            <div className="mt-5 flex items-start gap-3 rounded-2xl bg-[#ede9de] px-5 py-4">
+              <CalendarDays aria-hidden="true" className="mt-0.5 shrink-0 text-[#806019]" />
+              <div><h3 className="font-semibold">Forma de pago</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#534f45]">{data.terms}</p>
+                {data.paymentMethods?.trim() && <p className="mt-1 text-sm text-[#534f45]">{data.paymentMethods}</p>}
+              </div>
+            </div>
+            <section className="mt-14 border-t border-[#d4ccbb] pt-10 sm:mt-20 sm:pt-14">
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Proyectos de 4 canciones o más</h2>
+              <p className="mt-2 text-[#615c53]">Desde la cuarta canción, la tarifa por cantidad se aplica a todo el proyecto.</p>
+              <div className="mt-6 divide-y divide-[#ded8ca] rounded-3xl border border-[#dad3c3] bg-white px-5 sm:px-8">
+                {data.serviceRates.map((rate, i) => (
+                  <article key={i} className="grid gap-2 py-5 sm:grid-cols-[1fr_1fr_1.2fr] sm:items-center">
+                    <h3 className="text-lg font-semibold text-[#514531]">{rate.name}</h3>
+                    <p><strong className="text-2xl tracking-tight text-[#87611b]">{money(rate.bulkPrice)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
+                    <div className="text-sm text-[#534f45] sm:text-right">
+                      <p>4 canciones: <strong>{money(rate.bulkPrice * 4)}</strong></p>
+                      <p>2 pagos de {installment(rate.bulkPrice * 4)}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
           </div>
         </section>
         <MatiasGear photos={data.gearPhotos} positions={data.imagePositions} />
