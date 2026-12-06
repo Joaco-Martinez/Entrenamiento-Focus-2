@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { gearItems, tracks, spotifyTrackId, budgetTrackLinks, profileBio, profilePortrait } from "@/lib/matias-profile";
+import { gearItems, tracks, parseTrackSample, type TrackSample, budgetTrackLinks, profileBio, profilePortrait } from "@/lib/matias-profile";
 import type { BudgetImagePosition } from "@/services/budgets.service";
 
 function cropStyle(position?: BudgetImagePosition) {
@@ -123,11 +123,24 @@ export function MatiasGear({ photos, positions }: { photos?: string[]; positions
   );
 }
 
-export function SpotifySample({ id, title }: { id: string; title: string }) {
+export function SamplePlayer({ sample, title }: { sample: TrackSample; title: string }) {
+  if (sample.provider === "youtube") {
+    return (
+      <iframe
+        title={title}
+        src={`https://www.youtube-nocookie.com/embed/${sample.id}?playsinline=1`}
+        className="block aspect-video min-h-[200px] w-full rounded-xl border-0 bg-black"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+        loading="lazy"
+      />
+    );
+  }
   return (
     <iframe
       title={title}
-      src={`https://open.spotify.com/embed/track/${id}?utm_source=generator&theme=0`}
+      src={`https://open.spotify.com/embed/track/${sample.id}?utm_source=generator&theme=0`}
       width="100%"
       height="152"
       allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -161,13 +174,13 @@ export function MatiasTracks({ links }: { links?: string[] }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {tracks.map((track, i) => {
-              const id = spotifyTrackId(urls[i]) ?? track.spotifyId;
+              const sample = parseTrackSample(urls[i]) ?? { provider: "spotify", id: track.spotifyId } as const;
               return (
                 <article
                   key={i}
                   className="overflow-hidden rounded-xl border border-white/10 bg-black/40"
                 >
-                  <SpotifySample id={id} title={id === track.spotifyId ? [track.artist, track.title].filter(Boolean).join(" - ") : "Canción de muestra " + (i + 1)} />
+                  <SamplePlayer sample={sample} title={sample.id === track.spotifyId ? [track.artist, track.title].filter(Boolean).join(" - ") : "Canción de muestra " + (i + 1)} />
                 </article>
               );
             })}

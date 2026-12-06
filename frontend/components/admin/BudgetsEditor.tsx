@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { hasPublishedUsdRates, budgetsService, budgetDefaultFor, cleanMatiNote, cleanMatiTerms, type Budget, type BudgetContent, type BudgetProducer, type BudgetCurrency } from "@/services/budgets.service";
 import BudgetImageEditor from "@/components/budgets/BudgetImageEditor";
 import type { BudgetImagePosition } from "@/services/budgets.service";
-import { SpotifySample } from "@/components/MatiasProfileSections";
-import { spotifyTrackId, budgetTrackLinks, gearItems, profilePortrait, profileBio } from "@/lib/matias-profile";
+import { SamplePlayer } from "@/components/MatiasProfileSections";
+import { parseTrackSample, budgetTrackLinks, gearItems, profilePortrait, profileBio } from "@/lib/matias-profile";
 import { budgetSharePath, matiBudgetPath } from "@/lib/budget-link";
 import { Copy, ExternalLink } from "lucide-react";
 
@@ -95,8 +95,8 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       setNotice("Completá las tarifas en dólares de cada servicio antes de guardar.");
       return;
     }
-    if (isMati && content.spotifyTrackLinks?.some(link => !spotifyTrackId(link))) {
-      setNotice("Revisá los enlaces de Trabajos recientes. Cada muestra necesita un enlace de canción de Spotify.");
+    if (isMati && content.spotifyTrackLinks?.some(link => !parseTrackSample(link))) {
+      setNotice("Revisá los enlaces de Trabajos recientes. Cada muestra necesita un enlace de video de YouTube o de canción de Spotify.");
       return;
     }
     setBusy(true);
@@ -105,7 +105,12 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       // Guardar genera/activa automáticamente el enlace privado, sin casilla adicional.
       const currencyContent = isMati ? { ...content, currency: "ARS" as const, terms: cleanMatiTerms(content.terms ?? ""), note: cleanMatiNote(content.note ?? "") } : content;
       if (isMati && currencyContent.spotifyTrackLinks) {
-        currencyContent.spotifyTrackLinks = currencyContent.spotifyTrackLinks.map(link => "https://open.spotify.com/track/" + spotifyTrackId(link));
+        currencyContent.spotifyTrackLinks = currencyContent.spotifyTrackLinks.map(link => {
+          const sample = parseTrackSample(link)!;
+          return sample.provider === "youtube"
+            ? "https://www.youtube.com/watch?v=" + sample.id
+            : "https://open.spotify.com/track/" + sample.id;
+        });
       }
       const result = selected
         ? await budgetsService.update(selected.id, producer, { expectedUpdatedAt: selected.updatedAt, title, clientName, content: currencyContent, shared: true })
@@ -491,16 +496,16 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
             {isMati && content.serviceRates && (
               <section className="space-y-4 border-t border-white/10 pt-6">
                 <h2 className="text-xl font-bold">Trabajos recientes</h2>
-                <p className="text-sm text-white/70">Pegá el enlace de una canción debajo de su reproductor. Al guardar, la muestra se actualiza en pesos y en dólares.</p>
+                <p className="text-sm text-white/70">Pegá un enlace de YouTube o Spotify debajo del reproductor. Al guardar, la muestra se actualiza en pesos y en dólares.</p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {budgetTrackLinks(content.spotifyTrackLinks).map((link, index, links) => {
-                    const id = spotifyTrackId(link);
+                    const sample = parseTrackSample(link);
                     return (
                       <div key={index} className="space-y-3 rounded-xl border border-white/10 p-3">
-                        {id ? <SpotifySample id={id} title={"Muestra " + (index + 1)} /> :
-                          <p className="grid h-[152px] place-items-center text-sm">Pegá un enlace de canción de open.spotify.com.</p>}
-                        <label className="block text-sm">Enlace de Spotify · Muestra {index + 1}
-                          <input type="url" className={inputClass} value={link} aria-invalid={!id}
+                        {sample ? <SamplePlayer sample={sample} title={"Muestra " + (index + 1)} /> :
+                          <p className="grid h-[152px] place-items-center text-sm">Pegá un enlace de video de YouTube o de canción de Spotify.</p>}
+                        <label className="block text-sm">YouTube o Spotify · Muestra {index + 1}
+                          <input type="url" className={inputClass} value={link} aria-invalid={!sample}
                             onChange={e => patch("spotifyTrackLinks", links.map((old, i) => i === index ? e.target.value : old))} />
                         </label>
                       </div>
