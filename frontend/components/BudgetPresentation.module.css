@@ -16,3 +16,41 @@
     border-color: #c2a462;
   }
 }
+
+.serviceCard,
+.packCard {
+  position: relative;
+}
+
+.serviceCard::before,
+.packCard::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(216 184 112 / 52%);
+  border-radius: calc(1.5rem - 5px);
+  pointer-events: none;
+}
+
+.packCard {
+  border-color: #cab68c;
+  background: linear-gradient(135deg, #fffefb 35%, #f3eddf);
+  box-shadow: 0 3px 12px rgb(57 44 16 / 5%);
+}
+
+@media (hover: hover) {
+  .packCard:hover {
+    border-color: #a88745;
+    box-shadow: 0 12px 26px rgb(57 44 16 / 12%);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .packCard {
+    transition: transform 220ms ease-out, box-shadow 220ms ease-out, border-color 220ms ease-out;
+  }
+
+  .packCard:hover {
+    transform: translateY(-4px);
+  }
+}

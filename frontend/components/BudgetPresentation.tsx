@@ -238,14 +238,14 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
             <section className="mt-14 border-t border-[#d4ccbb] pt-10 sm:mt-20 sm:pt-14">
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Proyectos de 4 canciones o más</h2>
               <p className="mt-2 text-[#615c53]">Desde la cuarta canción, la tarifa por cantidad se aplica a todo el proyecto.</p>
-              <div className="mt-6 divide-y divide-[#ded8ca] rounded-3xl border border-[#dad3c3] bg-white px-5 sm:px-8">
+              <div className="mt-7 grid gap-4 md:grid-cols-3">
                 {data.serviceRates.map((rate, i) => (
-                  <article key={i} className="grid gap-2 py-5 sm:grid-cols-[1fr_1fr_1.2fr] sm:items-center">
-                    <h3 className="text-lg font-semibold text-[#514531]">{rate.name}</h3>
-                    <p><strong className="text-2xl tracking-tight text-[#87611b]">{money(rate.bulkPrice)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
-                    <div className="text-sm text-[#534f45] sm:text-right">
-                      <p>4 canciones: <strong>{money(rate.bulkPrice * 4)}</strong></p>
-                      <p>2 pagos de {installment(rate.bulkPrice * 4)}</p>
+                  <article key={i} className={styles.packCard + " rounded-3xl border p-6 sm:p-8"}>
+                    <h3 className="text-2xl font-semibold tracking-tight text-[#39382f]">{rate.name}</h3>
+                    <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{money(rate.bulkPrice)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
+                    <div className="mt-5 border-t border-[#d8cbb2] pt-4 text-sm text-[#534f45]">
+                      <p>4 canciones: <strong className="text-lg text-[#39382f]">{money(rate.bulkPrice * 4)}</strong></p>
+                      <p className="mt-1">2 pagos de {installment(rate.bulkPrice * 4)}</p>
                     </div>
                   </article>
                 ))}
