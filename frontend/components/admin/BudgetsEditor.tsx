@@ -5,7 +5,7 @@ import { hasPublishedUsdRates, budgetsService, budgetDefaultFor, cleanMatiNote, 
 import BudgetImageEditor from "@/components/budgets/BudgetImageEditor";
 import type { BudgetImagePosition } from "@/services/budgets.service";
 import { gearItems, profilePortrait, profileBio } from "@/lib/matias-profile";
-import { budgetSharePath } from "@/lib/budget-link";
+import { budgetSharePath, matiBudgetPath } from "@/lib/budget-link";
 import { Copy, ExternalLink } from "lucide-react";
 
 const inputClass = "w-full rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-sm text-white";
@@ -205,12 +205,11 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
 
   // Siempre se abre la versión guardada, igual que la que recibe el artista.
   // No se ofrecen enlaces de presupuestos que todavía son borradores.
-  const artistPath = selected?.shared ? budgetSharePath(selected.shareToken, selected.shareAlias) : null;
+  const artistPath = selected?.shared ? budgetSharePath(selected.shareToken, selected.shareAlias, currency) : null;
   const copyArtistLink = async (usd = false) => {
     if (!artistPath) return;
     try {
-      const url = new URL(artistPath, window.location.origin);
-      if (usd || currency === "USD") url.searchParams.set("moneda", "USD");
+      const url = new URL(usd ? matiBudgetPath("USD") : artistPath, window.location.origin);
       if (selected?.shareAlias && url.hostname === "www.entrenamientofocus.com.ar") {
         url.hostname = "entrenamientofocus.com.ar";
       }
@@ -249,7 +248,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
       )}
       {artistPath ? (
         <a
-          href={artistPath + (currency === "USD" ? "?moneda=USD" : "")}
+          href={artistPath}
           target="_blank"
           rel="noopener noreferrer"
           title="Abrir la página del artista, con la última versión guardada"
@@ -282,7 +281,7 @@ export default function BudgetsEditor({ producer, currency = "ARS" }: { producer
         <div>
           <p className="text-xs uppercase tracking-widest text-yellow-300">Enlaces privados</p>
           <h1 className="mt-2 text-3xl font-black">Presupuestos {ownerLabel}</h1>
-          <p className="mt-2 text-sm text-white/60">{fixedBudget ? `Guardá tus cambios para actualizar el presupuesto que compartís en entrenamientofocus.com.ar${budgetSharePath("", fixedAlias)}.` : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
+          <p className="mt-2 text-sm text-white/60">{fixedBudget ? `Guardá tus cambios para actualizar el presupuesto que compartís en entrenamientofocus.com.ar${budgetSharePath("", fixedAlias, currency)}.` : "Presupuestos de mezcla y mastering en " + currencyName + ", con sus propios enlaces y tarifas editables."}</p>
         </div>
         {!fixedBudget && <button className={btn} onClick={() => begin()}>+ Nuevo presupuesto</button>}
       </header>

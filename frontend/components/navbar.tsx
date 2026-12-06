@@ -1,5 +1,7 @@
 "use client"
 
+import { isMatiBudgetPath } from "@/lib/budget-link"
+
 import { useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -26,7 +28,7 @@ export function Navbar() {
 
   // El panel de admin tiene su propia navegación (sidebar + header con
   // "Volver al sitio"); la barra global solo compite con ella ahí.
-  if (pathname?.startsWith("/admin") || pathname === "/knno-presupuesto" || pathname === "/Mati.mixer-Presupuesto" || pathname?.startsWith("/presupuesto/")) return null
+  if (pathname?.startsWith("/admin") || pathname === "/knno-presupuesto" || isMatiBudgetPath(pathname) || pathname?.startsWith("/presupuesto/")) return null
 
   // Colores de la barra según el fondo de cada página (declarado con useNavTheme).
   const text = isLight ? "text-[#2a2620]" : "text-foreground"

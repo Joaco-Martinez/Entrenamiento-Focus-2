@@ -7,7 +7,14 @@ const nextConfig = {
     ];
   },
   async rewrites() {
-    return [{ source: "/knno-presupuesto", destination: "/presupuesto/knno" }, { source: "/Mati\\.mixer-Presupuesto", destination: "/presupuesto/presupuestomati.mixer" }];
+    return [
+      { source: "/knno-presupuesto", destination: "/presupuesto/knno" },
+      { source: "/Mati\\.mixer-Presupuesto", destination: "/presupuesto/presupuestomati.mixer" },
+      ...["ARS", "USD"].map(currency => ({
+        source: "/Mati\\.mixer-Presupuesto\\(" + currency + "\\)",
+        destination: "/presupuesto/presupuestomati.mixer?moneda=" + currency,
+      })),
+    ];
   },
   typescript: {
     ignoreBuildErrors: true,
