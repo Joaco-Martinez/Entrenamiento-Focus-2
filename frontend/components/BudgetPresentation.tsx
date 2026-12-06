@@ -30,6 +30,8 @@ type Props = {
   clientName: string;
   producer?: BudgetProducer;
   showFloatingWhatsApp?: boolean;
+  displayUsd?: boolean;
+  currencySwitch?: boolean;
 };
 
 const money = (value: number) =>
@@ -204,22 +206,36 @@ function StudioImage({ url, index, featured = false, style }: { url: string; ind
   );
 }
 
-export function BudgetPresentation({ data, title, clientName, producer = "fran", showFloatingWhatsApp = true }: Props) {
+export function BudgetPresentation({ data, title, clientName, producer = "fran", showFloatingWhatsApp = true, displayUsd = false, currencySwitch = false }: Props) {
   if (producer === "mati" && data.currency !== "USD" && data.serviceRates) {
-    const ars = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
-    const installment = (total: number) => "$" + ars.format(total / 2);
+    const formatter = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+    const formatPrice = (value: number) => (displayUsd ? "US$" : "$") + formatter.format(value);
+    const installment = (total: number) => formatPrice(total / 2);
+    const rates = data.serviceRates.map(rate => ({
+      ...rate,
+      price: displayUsd ? rate.usdPrice! : rate.price,
+      bulkPrice: displayUsd ? rate.usdBulkPrice! : rate.bulkPrice,
+    }));
     return (
       <main id="inicio" className="min-h-screen overflow-hidden bg-[#111110] font-sans text-[#f0ede6]">
         <MatiasIntro budgetTitle={title} portrait={data.profilePortrait} bio={data.profileBio} position={data.imagePositions?.profilePortrait} />
         <section id="servicios" className="bg-[#f7f6f2] text-[#171717]">
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-20">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Servicios por canción</h2>
-            <p className="mt-2 text-[#615c53]">Para proyectos de 1 a 3 canciones. Precios en pesos argentinos.</p>
+            {currencySwitch && (
+              <nav aria-label="Moneda del presupuesto" className="mt-4 flex gap-2">
+                {[{ label: "Pesos", usd: false }, { label: "Dólares", usd: true }].map(({ label, usd }) => (
+                  <a key={label} aria-current={usd === displayUsd ? "page" : undefined}
+                    href={"/Mati.mixer-Presupuesto" + (usd ? "?moneda=USD" : "") + "#servicios"}
+                    className={"rounded-full border px-4 py-1.5 text-sm font-semibold " + (usd === displayUsd ? "border-[#805b19] bg-[#805b19] text-white" : "border-[#d8cbb2] text-[#615c53]")}>{label}</a>
+                ))}
+              </nav>
+            )}
             <div className="mt-7 grid gap-4 md:grid-cols-3">
-              {data.serviceRates.map((rate, i) => (
+              {rates.map((rate, i) => (
                 <article key={i} className={styles.packCard + " rounded-3xl border p-6 sm:p-8"}>
                   <h3 className="text-2xl font-semibold tracking-tight text-[#39382f]">{rate.name}</h3>
-                  <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{money(rate.price)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
+                  <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{formatPrice(rate.price)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
                   <div className="mt-5 border-t border-[#d8cbb2] pt-4 text-sm text-[#534f45]">
                     <p>2 pagos de {installment(rate.price)}</p>
                     <a href={"https://wa.me/543512289357?text=" + encodeURIComponent("Hola, Mati. Quiero consultar por " + rate.name + " para mi proyecto.")}
@@ -241,12 +257,12 @@ export function BudgetPresentation({ data, title, clientName, producer = "fran",
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Proyectos de 4 canciones o más</h2>
               <p className="mt-2 text-[#615c53]">Desde la cuarta canción, la tarifa por cantidad se aplica a todo el proyecto.</p>
               <div className="mt-7 grid gap-4 md:grid-cols-3">
-                {data.serviceRates.map((rate, i) => (
+                {rates.map((rate, i) => (
                   <article key={i} className={styles.packCard + " rounded-3xl border p-6 sm:p-8"}>
                     <h3 className="text-2xl font-semibold tracking-tight text-[#39382f]">{rate.name}</h3>
-                    <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{money(rate.bulkPrice)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
+                    <p className="mt-5"><strong className="text-3xl tracking-tight text-[#805b19]">{formatPrice(rate.bulkPrice)}</strong> <span className="text-sm text-[#615c53]">por canción</span></p>
                     <div className="mt-5 border-t border-[#d8cbb2] pt-4 text-sm text-[#534f45]">
-                      <p>4 canciones: <strong className="text-lg text-[#39382f]">{money(rate.bulkPrice * 4)}</strong></p>
+                      <p>4 canciones: <strong className="text-lg text-[#39382f]">{formatPrice(rate.bulkPrice * 4)}</strong></p>
                       <p className="mt-1">2 pagos de {installment(rate.bulkPrice * 4)}</p>
                     </div>
                   </article>

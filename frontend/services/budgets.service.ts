@@ -11,7 +11,7 @@ export type BudgetContent = {
   profilePortrait?: string;
   profileBio?: string;
   gearPhotos?: string[];
-  serviceRates?: { name: string; price: number; bulkPrice: number }[];
+  serviceRates?: { name: string; price: number; bulkPrice: number; usdPrice?: number; usdBulkPrice?: number }[];
   currency?: BudgetCurrency;
   brand: string; subtitle: string; accent: string; producerName?: string; highlights?: BudgetHighlight[];
   bio: string; instagram: string; email: string; phone: string; location: string;
@@ -165,4 +165,12 @@ export const defaultBudgetMatiUSD: BudgetContent = {
 
 export function budgetDefaultFor(producer: BudgetProducer, currency: BudgetCurrency = "ARS"): BudgetContent {
   return producer === "fran" ? defaultBudget : currency === "USD" ? defaultBudgetMatiUSD : defaultBudgetMati;
+}
+
+export function hasPublishedUsdRates(content?: BudgetContent): boolean {
+  const rates = content?.serviceRates;
+  return !!rates?.length && rates.every(rate =>
+    Number.isFinite(rate.usdPrice) && (rate.usdPrice ?? 0) > 0 &&
+    Number.isFinite(rate.usdBulkPrice) && (rate.usdBulkPrice ?? 0) > 0
+  );
 }

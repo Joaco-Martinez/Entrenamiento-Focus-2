@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { BudgetPresentation } from "@/components/BudgetPresentation";
-import type { BudgetContent, BudgetProducer } from "@/services/budgets.service";
+import { hasPublishedUsdRates, type BudgetContent, type BudgetProducer } from "@/services/budgets.service";
 
 // Los presupuestos son privados por enlace: renderizado SSR sin almacenamiento
 // intermedio y sin exponer los datos del cliente en componentes interactivos.
@@ -15,8 +15,9 @@ type SharedBudget = {
 };
 
 export default async function SharedBudgetPage({
-  params,
+  params, searchParams,
 }: {
+  searchParams: Promise<{ moneda?: string | string[] }>;
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
@@ -37,12 +38,19 @@ export default async function SharedBudgetPage({
   const payload: { budget?: SharedBudget } = await response.json();
   if (!payload.budget || !payload.budget.content) notFound();
 
+  const fixedMati = token === "presupuestomati.mixer";
+  const usd = fixedMati && (await searchParams).moneda === "USD";
+  const content = payload.budget.content;
+  if (usd && !hasPublishedUsdRates(content)) notFound();
+
   return (
     <BudgetPresentation
       title={payload.budget.title}
       clientName={payload.budget.clientName}
       producer={payload.budget.producer === "mati" ? "mati" : "fran"}
-      data={payload.budget.content}
+      data={content}
+      displayUsd={usd}
+      currencySwitch={fixedMati && hasPublishedUsdRates(content)}
     />
   );
 }
