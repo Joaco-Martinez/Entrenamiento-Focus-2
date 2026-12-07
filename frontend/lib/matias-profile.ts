@@ -92,7 +92,7 @@ export const tracks = [
   },
 ]
 
-export const profileBio = 'Empecé como músico y eso me enseñó algo que solo te lo da estar de ese lado: entender qué siente el artista.\n\nCon más de 15 años especializándome en mezcla y mastering, combino fundamentos técnicos con decisiones artísticas para que el resultado final suene exactamente como tiene que sonar.';
+export const profileBio = 'Empecé como músico y eso me enseñó algo que solo te lo da estar de ese lado: entender qué siente el artista.\n\nCon más de 12 años especializándome en mezcla y mastering, combino fundamentos técnicos con decisiones artísticas para que el resultado final suene exactamente como tiene que sonar.';
 export const profilePortrait = "/Foto_sub_pagina_Mati.webp";
 
 export type TrackSample = { provider: "youtube" | "spotify"; id: string };
