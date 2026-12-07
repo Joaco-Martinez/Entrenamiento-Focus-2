@@ -31,13 +31,6 @@ export default async function MatiasLedesmaPage() {
       <MatiasGear />
       <MatiasTracks links={spotifyTrackLinks} />
 
-      <section className="border-b border-[#3a3a36] bg-[#181816] px-6 py-20 text-center md:px-12">
-        <p className="mx-auto max-w-[850px] text-[19px] font-semibold leading-[1.5] text-[#f0ede6] md:text-[24px]">
-          &quot;No se trata de lo que agregás — sino de lo que lográs que el
-          oyente sienta sin saber por qué.&quot;
-        </p>
-      </section>
-
       <section
         id="contacto"
         className="mx-auto flex max-w-[1180px] flex-col gap-10 border-t border-[#3a3a36] px-6 py-20 sm:px-10 md:flex-row md:items-center md:justify-between md:py-28 lg:px-12"
