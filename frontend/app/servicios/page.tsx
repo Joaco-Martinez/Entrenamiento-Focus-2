@@ -15,7 +15,7 @@ const teamMembers = [
     image: "/Imagen_principal.webp",
     alt: "Matias Ledesma",
     button: "Ver perfil de Matias →",
-    href: "/matias-ledesma",
+    href: "/mati.mixer",
   },
 ]
 

@@ -2,6 +2,7 @@
 const nextConfig = {
   async redirects() {
     return [
+      { source: "/matias-ledesma", destination: "/mati.mixer", permanent: true },
       { source: "/knno", destination: "/knno-presupuesto", permanent: true },
       { source: "/presupuestomati\\.mixer", destination: "/Mati.mixer-Presupuesto", permanent: true },
     ];
