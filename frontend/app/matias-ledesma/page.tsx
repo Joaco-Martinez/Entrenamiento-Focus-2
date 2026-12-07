@@ -1,11 +1,35 @@
 import { MatiasIntro, MatiasGear, MatiasTracks } from "@/components/MatiasProfileSections";
 
-export default function MatiasLedesmaPage() {
+import type { BudgetContent } from "@/services/budgets.service";
+
+export const dynamic = "force-dynamic";
+
+async function readPublishedProfile(): Promise<Pick<BudgetContent, "profileBio" | "spotifyTrackLinks">> {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+  if (!apiUrl) return {};
+  try {
+    const response = await fetch(apiUrl + "/budgets/share/presupuestomati.mixer", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return {};
+    const { budget } = await response.json();
+    return {
+      profileBio: budget?.content?.profileBio,
+      spotifyTrackLinks: budget?.content?.spotifyTrackLinks,
+    };
+  } catch {
+    return {};
+  }
+}
+
+export default async function MatiasLedesmaPage() {
+  const { profileBio, spotifyTrackLinks } = await readPublishedProfile();
   return (
     <main className="min-h-screen overflow-hidden bg-[#111110] pt-16 text-[#f0ede6]">
-      <MatiasIntro />
+      <MatiasIntro bio={profileBio} />
       <MatiasGear />
-      <MatiasTracks />
+      <MatiasTracks links={spotifyTrackLinks} />
 
       <section className="border-b border-[#3a3a36] bg-[#181816] px-6 py-20 text-center md:px-12">
         <p className="mx-auto max-w-[850px] text-[19px] font-semibold leading-[1.5] text-[#f0ede6] md:text-[24px]">
