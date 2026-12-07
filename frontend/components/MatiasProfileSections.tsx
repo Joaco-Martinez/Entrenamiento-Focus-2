@@ -37,7 +37,7 @@ export function MatiasIntro({ budgetTitle, portrait = profilePortrait, bio = pro
             </p>
 
             <p>
-              Con más de 15 años especializándome en{" "}
+              Con más de 12 años especializándome en{" "}
               <strong className="font-medium text-[#c8a84b]">
                 mezcla y mastering
               </strong>
