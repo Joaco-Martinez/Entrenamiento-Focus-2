@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { matiBudgetPath } from "@/lib/budget-link";
 import { notFound } from "next/navigation";
 import { BudgetPresentation } from "@/components/BudgetPresentation";
 import { type BudgetContent, type BudgetProducer } from "@/services/budgets.service";
@@ -8,17 +9,29 @@ import { type BudgetContent, type BudgetProducer } from "@/services/budgets.serv
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
-  if ((await params).token !== "knno") return {};
-  const title = "PROD BY KNNO | Presupuesto de Franco Cano";
-  const description = "Servicios de producción musical, mezcla y mastering de Franco Cano. Paquetes, precios y formas de pago.";
-  const image = "https://www.entrenamientofocus.com.ar/prod-by-knno.jpg";
+type PageProps = {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ moneda?: string | string[] }>;
+};
+
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+  const { token } = await params;
+  if (token !== "knno" && token !== "presupuestomati.mixer") return {};
+  const mati = token === "presupuestomati.mixer";
+  const currency = (await searchParams).moneda === "USD" ? "USD" : "ARS";
+  const brand = mati ? "Mati.Mixer" : "PROD BY KNNO";
+  const title = mati ? `Mati.Mixer | Presupuesto en ${currency === "USD" ? "dólares" : "pesos"}` : "PROD BY KNNO | Presupuesto de Franco Cano";
+  const description = mati
+    ? "Mezcla y mastering de Matías Ledesma. Tarifas por canción, proyectos de cuatro canciones o más y formas de pago."
+    : "Servicios de producción musical, mezcla y mastering de Franco Cano. Paquetes, precios y formas de pago.";
+  const origin = "https://www.entrenamientofocus.com.ar";
+  const image = origin + (mati ? "/mati-mixer-presupuesto.jpg" : "/prod-by-knno.jpg");
   return {
     title, description,
     openGraph: {
-      type: "website", locale: "es_AR", siteName: "PROD BY KNNO", title, description,
-      url: "https://www.entrenamientofocus.com.ar/knno-presupuesto",
-      images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: "PROD BY KNNO" }],
+      type: "website", locale: "es_AR", siteName: brand, title, description,
+      url: origin + (mati ? matiBudgetPath(currency) : "/knno-presupuesto"),
+      images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: brand }],
     },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
@@ -33,10 +46,7 @@ type SharedBudget = {
 
 export default async function SharedBudgetPage({
   params, searchParams,
-}: {
-  searchParams: Promise<{ moneda?: string | string[] }>;
-  params: Promise<{ token: string }>;
-}) {
+}: PageProps) {
   const { token } = await params;
   // Los enlaces se generan con crypto.randomBytes(24).toString("hex").
   if (token !== "knno" && token !== "presupuestomati.mixer" && !/^[a-f\d]{48}$/i.test(token)) notFound();
