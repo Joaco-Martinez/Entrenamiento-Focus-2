@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BudgetPresentation } from "@/components/BudgetPresentation";
 import { type BudgetContent, type BudgetProducer } from "@/services/budgets.service";
@@ -6,6 +7,22 @@ import { type BudgetContent, type BudgetProducer } from "@/services/budgets.serv
 // intermedio y sin exponer los datos del cliente en componentes interactivos.
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  if ((await params).token !== "knno") return {};
+  const title = "PROD BY KNNO | Presupuesto de Franco Cano";
+  const description = "Servicios de producción musical, mezcla y mastering de Franco Cano. Paquetes, precios y formas de pago.";
+  const image = "https://www.entrenamientofocus.com.ar/prod-by-knno.jpg";
+  return {
+    title, description,
+    openGraph: {
+      type: "website", locale: "es_AR", siteName: "PROD BY KNNO", title, description,
+      url: "https://www.entrenamientofocus.com.ar/knno-presupuesto",
+      images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: "PROD BY KNNO" }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}
 
 type SharedBudget = {
   title: string;
