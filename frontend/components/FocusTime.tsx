@@ -269,8 +269,10 @@ export function FocusTime({
           <h1 className="text-5xl font-bold">Focus Time</h1>
         )}
         <p className="text-white/85">
-          ¿Cuánto tiempo le dedicás a cada mezcla? Medí tus horas de trabajo y
-          llevá un control de cuánto ganás por hora en cada proyecto.
+          ¿Cuánto tiempo le dedicás a cada mezcla?{" "}
+          {catalog
+            ? "Llevá un control consciente de tu tiempo de trabajo y conocé la rentabilidad de cada proyecto."
+            : "Medí tus horas de trabajo y llevá un control de cuánto ganás por hora en cada proyecto."}
         </p>
         {!catalog && (
           <p className="text-sm leading-relaxed text-white/70">
@@ -288,7 +290,7 @@ export function FocusTime({
         )}
         {catalog ? (
           <Link className={button} href={path}>
-            Ver plugin gratis
+            Obtener plugin gratis
           </Link>
         ) : owned ? (
           <>
