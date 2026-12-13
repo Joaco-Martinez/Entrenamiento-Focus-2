@@ -264,28 +264,29 @@ export function FocusTime({
           Plugin gratuito　/　0.4.0
         </div>
         {catalog ? (
-          <h2 className="text-4xl font-bold">Focus Time</h2>
+          <>
+            <h2 className="text-4xl font-bold">Focus Time</h2>
+            <p className="text-white/85">
+              ¿Cuánto tiempo le dedicás a cada mezcla? Llevá un control consciente
+              de tu tiempo de trabajo y conocé la rentabilidad de cada proyecto.
+            </p>
+          </>
         ) : (
-          <h1 className="text-5xl font-bold">Focus Time</h1>
-        )}
-        <p className="text-white/85">
-          ¿Cuánto tiempo le dedicás a cada mezcla?{" "}
-          {catalog
-            ? "Llevá un control consciente de tu tiempo de trabajo y conocé la rentabilidad de cada proyecto."
-            : "Medí tus horas de trabajo y llevá un control de cuánto ganás por hora en cada proyecto."}
-        </p>
-        {!catalog && (
-          <p className="text-sm leading-relaxed text-white/70">
-            Organizá tus descansos con el método Pomodoro, usá el reloj flotante
-            y consultá en el historial cuánto tiempo trabajaste en cada sesión.
-          </p>
+          <>
+            <h1 className="text-5xl font-bold">FOCUS TIME</h1>
+            <p className="font-bold">Tu tiempo también tiene valor.</p>
+            <p className="text-sm leading-relaxed text-white/85">
+              Organizá tus sesiones de trabajo con el método Pomodoro y llevá un
+              registro del tiempo dedicado a cada proyecto.
+            </p>
+          </>
         )}
         {!owned && (
-          <p className="text-sm text-[#edc77f]">
+          <p className={catalog ? "text-sm text-[#edc77f]" : "text-sm font-bold text-[#edc77f]"}>
             {Object.entries(targets)
               .filter(([k]) => platforms.includes(k))
               .map(([, label]) => label)
-              .join("  /  ")}
+              .join(catalog ? "  /  " : " | ")}
           </p>
         )}
         {catalog ? (
@@ -301,7 +302,7 @@ export function FocusTime({
           </>
         ) : preview ? (
           <button type="button" disabled className={button}>
-            Obtener gratis
+            OBTENER GRATIS
           </button>
         ) : isAuth ? (
           <button
@@ -314,17 +315,13 @@ export function FocusTime({
               })
             }
           >
-            {busy ? "Guardando…" : "Obtener gratis"}
+            {busy ? "Guardando…" : "OBTENER GRATIS"}
           </button>
         ) : (
           <>
-            <p className="text-sm">
-              Ingresá o creá una cuenta para guardarlo en Mis productos. Sin
-              tarjeta.
-            </p>
             <div className="flex flex-wrap items-center gap-4">
               <Link className={button} href={"/login?redirect=" + path}>
-                Iniciar sesión
+                OBTENER GRATIS
               </Link>
               <Link className="underline" href={"/register?redirect=" + path}>
                 Crear cuenta gratis
