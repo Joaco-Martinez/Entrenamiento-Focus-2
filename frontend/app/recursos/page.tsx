@@ -1,4 +1,5 @@
 "use client"
+import { FocusTime } from "@/components/FocusTime"
 
 import Link from "next/link"
 import Image from "next/image"
@@ -141,7 +142,7 @@ export default function RecursosPage() {
             </h1>
 
             <p className="mx-auto max-w-3xl text-lg text-muted-foreground md:text-xl">
-              Elegí un recurso, mirá el detalle y agregalo al carrito.
+              Descubrí plugins y recursos para tus producciones.
             </p>
 
             <div className="mx-auto h-1 w-16 rounded-full bg-primary" />
@@ -153,6 +154,7 @@ export default function RecursosPage() {
             </div>
           ) : null}
 
+          <FocusTime view="catalog" />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {loading ? (
               Array.from({ length: 6 }).map((_, i) => (
