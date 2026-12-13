@@ -164,7 +164,7 @@ export default function RecursosPage() {
               <div className="mt-10 flex items-center gap-4 md:mt-14 md:gap-6">
                 <span aria-hidden="true" className="h-px flex-1 bg-[#edc77f]/25" />
                 <h2 className="text-center text-xl font-bold md:text-2xl">
-                  Más productos <span className="text-primary">Focus</span>
+                  Más novedades <span className="text-primary">Focus</span>
                 </h2>
                 <span aria-hidden="true" className="h-px flex-1 bg-[#edc77f]/25" />
               </div>
