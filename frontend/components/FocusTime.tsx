@@ -244,15 +244,8 @@ export function FocusTime({
             </a>
           ))}
       </div>
-      <p className="text-sm text-white/65">
-        {platforms.length
-          ? "Instaladores sin firma digital. El sistema puede mostrar una advertencia o bloquear la instalación."
-          : "Descargas temporalmente suspendidas."}
-      </p>
-      {platforms.includes("windows") && (
-        <p className="text-sm text-white/65">
-          Windows está en prueba. Falta validar la instalación en un DAW.
-        </p>
+      {!platforms.length && (
+        <p className="text-sm text-white/65">Descargas temporalmente suspendidas.</p>
       )}
     </div>
   );
@@ -277,14 +270,12 @@ export function FocusTime({
         )}
         <p className="text-white/85">
           ¿Cuánto tiempo le dedicás a cada mezcla? Medí tus horas de trabajo y
-          descubrí cuánto ganás por hora según el total que cobraste.
+          llevá un control de cuánto ganás por hora en cada proyecto.
         </p>
         {!catalog && (
           <p className="text-sm leading-relaxed text-white/70">
-            Organizá tus descansos con Pomodoro, usá el reloj flotante y
-            consultá el historial. El contador se pausa después de dos minutos
-            sin actividad detectada. Guardá el proyecto para retomar donde
-            quedaste.
+            Organizá tus descansos con el método Pomodoro, usá el reloj flotante
+            y consultá en el historial cuánto tiempo trabajaste en cada sesión.
           </p>
         )}
         {!owned && (
