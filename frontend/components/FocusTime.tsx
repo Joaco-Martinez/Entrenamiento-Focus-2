@@ -154,12 +154,11 @@ export function FocusTime({
           Focus Time · Publicar instaladores gratuitos
         </summary>
         <p className="my-3 text-sm">
-          El primer ZIP publicado activa la ficha en Productos. Usá los archivos
-          originales de la versión 0.4.0.
+          Subí los ZIP originales de la versión 0.4.0. Al publicar el primero, la ficha aparece en Productos. Para retirar la ficha sin borrar archivos, ocultá todas las plataformas.
         </p>
         <div className="my-4">
           <p className="mb-2 text-sm text-white/70">
-            Vista previa con ambas plataformas
+            Vista previa · Los botones de esta muestra están desactivados
           </p>
           <FocusTime view="preview" />
         </div>
