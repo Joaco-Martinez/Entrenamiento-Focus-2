@@ -1,4 +1,5 @@
 "use client";
+import { FocusTime } from "@/components/FocusTime"
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -341,9 +342,9 @@ const router = useRouter();
       <section className="rounded-2xl border border-white/10 bg-black/30 p-6">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold">Mis productos comprados</h2>
+            <h2 className="text-xl font-bold">Mis productos</h2>
             <p className="mt-1 text-sm text-white/60">
-              Acá ves los productos que compraste y el acceso al recurso.
+              Accedé a tus descargas gratuitas y compras.
             </p>
           </div>
 
@@ -372,6 +373,7 @@ const router = useRouter();
           </div>
         ) : null}
 
+        <FocusTime view="account" />
         {ordersLoading ? (
           <p className="text-sm text-white/60">Cargando productos...</p>
         ) : purchasedProducts.length === 0 ? (

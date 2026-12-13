@@ -1,3 +1,4 @@
+import { focusTime } from "./focusTime.routes";
 import { Router } from "express";
 import multer from "multer";
 import { asyncHandler } from "../common/utils/asyncHandler";
@@ -13,6 +14,7 @@ import * as productsService from "../services/products.service";
 import { cloudinary } from "../config/cloudinary";
 
 export const productsRoutes = Router();
+productsRoutes.use("/focus-time", focusTime);
 
 const upload = multer({ storage: multer.memoryStorage() });
 

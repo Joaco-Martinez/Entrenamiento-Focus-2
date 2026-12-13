@@ -1,4 +1,5 @@
 "use client";
+import { FocusTime } from "@/components/FocusTime"
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -213,6 +214,7 @@ export default function AdminProductsPage() {
             </div>
           </div>
         </header>
+        <FocusTime view="admin" />
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           <StatCard

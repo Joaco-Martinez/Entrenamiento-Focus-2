@@ -112,6 +112,7 @@ model SubscriptionLinkIntent {
 }
 
 model User {
+  focusClaim FocusClaim?
   id           String @id @default(uuid())
   email        String @unique
   passwordHash String
@@ -465,4 +466,15 @@ model BudgetProposal {
 
   @@index([producer, updatedAt])
   @@index([updatedAt])
+}
+
+model FocusInstaller {
+  platform String @id
+  archive Bytes
+}
+
+model FocusClaim {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }

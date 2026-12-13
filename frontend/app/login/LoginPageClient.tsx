@@ -173,7 +173,7 @@ export default function LoginPageClient() {
 
               <div className="flex items-center justify-between pt-2 text-sm">
                 <a
-                  href="/register"
+                  href={redirectTo === "/recursos/focus-time" ? "/register?redirect=/recursos/focus-time" : "/register"}
                   className="text-[#f0ede6]/70 underline decoration-[#c8a84b]/70 underline-offset-4 transition hover:text-[#f0ede6]"
                 >
                   Crear cuenta
