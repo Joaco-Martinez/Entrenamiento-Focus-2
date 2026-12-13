@@ -6,7 +6,7 @@ import Image from "next/image"
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
 import { Card } from "@/components/ui/card"
-import { ArrowRight, Lock, Sparkles, ShoppingCart } from "lucide-react"
+import { ArrowDown, ArrowRight, Lock, Sparkles, ShoppingCart } from "lucide-react"
 import { productsService, Product } from "@/services/products.service"
 import { paymentsService } from "@/services/payments.service"
 import { useCart } from "@/context/CartContext"
@@ -134,7 +134,7 @@ export default function RecursosPage() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="space-y-12"
+          className="flex flex-col gap-10 md:gap-12"
         >
           <div className="space-y-5 text-center">
             <h1 className="text-balance text-4xl font-bold md:text-6xl">
@@ -154,7 +154,22 @@ export default function RecursosPage() {
             </div>
           ) : null}
 
-          <FocusTime view="catalog" />
+          <div className="hidden has-[>article]:block">
+            <p className="mb-4 flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-[#edc77f]">
+              Último lanzamiento
+              <ArrowDown aria-hidden="true" className="h-4 w-4" />
+            </p>
+            <FocusTime view="catalog" />
+            {items.length > 0 && (
+              <div className="mt-10 flex items-center gap-4 md:mt-14 md:gap-6">
+                <span aria-hidden="true" className="h-px flex-1 bg-[#edc77f]/25" />
+                <h2 className="text-center text-xl font-bold md:text-2xl">
+                  Más productos <span className="text-primary">Focus</span>
+                </h2>
+                <span aria-hidden="true" className="h-px flex-1 bg-[#edc77f]/25" />
+              </div>
+            )}
+          </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {loading ? (
               Array.from({ length: 6 }).map((_, i) => (
