@@ -469,6 +469,7 @@ model BudgetProposal {
 }
 
 model FocusInstaller {
+  visible Boolean @default(true)
   platform String @id
   archive Bytes
 }

@@ -63,10 +63,19 @@ function Cover() {
 export function FocusTime({
   view,
 }: {
-  view: "catalog" | "detail" | "account" | "admin";
+  view: "catalog" | "detail" | "account" | "admin" | "preview";
 }) {
   const { isAuth, loading, user } = useAuth();
   const [platforms, setPlatforms] = useState<string[] | null>(null);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const preview = view === "preview";
+  function manage(rows: { platform: string; visible: boolean }[]) {
+    setHidden(rows.filter((r) => !r.visible).map((r) => r.platform));
+    setPlatforms(rows.map((r) => r.platform));
+  }
+  async function refresh() {
+    manage(await apiFetch(api + "/manage"));
+  }
   const [owned, setOwned] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -74,17 +83,22 @@ export function FocusTime({
     account = view === "account",
     catalog = view === "catalog";
   useEffect(() => {
+    if (preview) {
+      setPlatforms(Object.keys(targets));
+      return;
+    }
     if (loading) return;
     let active = true;
     setOwned(false);
     setError("");
     Promise.all([
-      apiFetch(api + "/platforms"),
+      apiFetch(api + (admin ? "/manage" : "/platforms")),
       isAuth && !catalog && !admin ? apiFetch(api + "/mine") : null,
     ])
       .then(([list, mine]) => {
         if (active) {
-          setPlatforms(list);
+          if (admin) manage(list);
+          else setPlatforms(list);
           setOwned(!!mine?.owned);
         }
       })
@@ -97,7 +111,7 @@ export function FocusTime({
     return () => {
       active = false;
     };
-  }, [loading, isAuth, user?.id, catalog, admin]);
+  }, [loading, isAuth, user?.id, catalog, admin, preview]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -113,7 +127,9 @@ export function FocusTime({
   function publish(key: string, file?: File) {
     if (
       !file &&
-      !window.confirm("¿Retirar esta descarga para todos los usuarios?")
+      !window.confirm(
+        "¿Eliminar el ZIP del servidor? Para conservarlo usá Ocultar.",
+      )
     )
       return;
     void run(async () => {
@@ -123,7 +139,7 @@ export function FocusTime({
         method: file ? "POST" : "DELETE",
         body: file ? body : undefined,
       });
-      setPlatforms(await apiFetch(api + "/platforms"));
+      await refresh();
     });
   }
   const warning = error ? (
@@ -141,6 +157,12 @@ export function FocusTime({
           El primer ZIP publicado activa la ficha en Productos. Usá los archivos
           originales de la versión 0.4.0.
         </p>
+        <div className="my-4">
+          <p className="mb-2 text-sm text-white/70">
+            Vista previa con ambas plataformas
+          </p>
+          <FocusTime view="preview" />
+        </div>
         {platforms &&
           Object.entries(targets).map(([key, label]) => (
             <div
@@ -148,13 +170,30 @@ export function FocusTime({
               className="my-3 flex flex-wrap items-center justify-between gap-3"
             >
               {label}
+              {platforms.includes(key) && (
+                <button
+                  className={button}
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await apiFetch(api + "/visibility/" + key, {
+                        method: "POST",
+                        body: JSON.stringify({ visible: hidden.includes(key) }),
+                      });
+                      await refresh();
+                    })
+                  }
+                >
+                  {hidden.includes(key) ? "Volver a mostrar" : "Ocultar"}
+                </button>
+              )}
               {platforms.includes(key) ? (
                 <button
                   disabled={busy}
                   onClick={() => publish(key)}
                   className="underline"
                 >
-                  Retirar descarga
+                  Eliminar ZIP
                 </button>
               ) : (
                 <form
@@ -268,6 +307,10 @@ export function FocusTime({
             </Link>
             {downloads}
           </>
+        ) : preview ? (
+          <button type="button" disabled className={button}>
+            Obtener gratis
+          </button>
         ) : isAuth ? (
           <button
             className={button}

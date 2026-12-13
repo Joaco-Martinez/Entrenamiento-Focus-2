@@ -29,9 +29,41 @@ focusTime.get(
   "/platforms",
   asyncHandler(async (_, res) => {
     const rows = await prisma.focusInstaller.findMany({
+      where: { visible: true },
       select: { platform: true },
     });
     res.json(rows.map((row) => row.platform));
+  }),
+);
+
+focusTime.get(
+  "/manage",
+  authRequired,
+  adminOnly,
+  asyncHandler(async (_, res) => {
+    res.json(
+      await prisma.focusInstaller.findMany({
+        select: { platform: true, visible: true },
+      }),
+    );
+  }),
+);
+focusTime.post(
+  "/visibility/:platform",
+  authRequired,
+  adminOnly,
+  asyncHandler(async (req, res) => {
+    if (
+      typeof req.body?.visible !== "boolean" ||
+      !files.has(req.params.platform)
+    )
+      return res.sendStatus(400);
+    await prisma.focusInstaller.update({
+      where: { platform: req.params.platform },
+      data: { visible: req.body.visible },
+      select: { platform: true },
+    });
+    res.json({ ok: true });
   }),
 );
 
@@ -48,12 +80,9 @@ focusTime.post(
       createHash("sha256").update(req.file.buffer).digest("hex") !==
         files.get(platform)
     )
-      return res
-        .status(400)
-        .json({
-          message:
-            "Elegí el ZIP original de Focus Time 0.4.0 para este sistema.",
-        });
+      return res.status(400).json({
+        message: "Elegí el ZIP original de Focus Time 0.4.0 para este sistema.",
+      });
     const archive = new Uint8Array(req.file.buffer);
     await prisma.focusInstaller.upsert({
       where: { platform },
@@ -92,7 +121,7 @@ focusTime.post(
   "/claim",
   authRequired,
   asyncHandler(async (req: AuthedRequest, res) => {
-    if (!(await prisma.focusInstaller.count()))
+    if (!(await prisma.focusInstaller.count({ where: { visible: true } })))
       return res
         .status(409)
         .json({ message: "Descarga temporalmente suspendida." });
@@ -118,7 +147,7 @@ focusTime.get(
     const file = await prisma.focusInstaller.findUnique({
       where: { platform },
     });
-    if (!file || !files.has(platform)) return res.sendStatus(404);
+    if (!file?.visible || !files.has(platform)) return res.sendStatus(404);
     res
       .attachment(
         "FocusTime-0.4.0-" +
