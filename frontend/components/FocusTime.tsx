@@ -10,6 +10,7 @@ const path = "/recursos/focus-time";
 const targets = {
   mac: "Mac Universal · VST3 y AU",
   windows: "Windows x64 · VST3",
+  aax: "AAX",
 };
 const button =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-[#edc77f] px-5 py-3 text-sm font-bold text-black hover:bg-[#ffdc9c] disabled:opacity-50";
@@ -154,7 +155,7 @@ export function FocusTime({
           Focus Time · Publicar instaladores gratuitos
         </summary>
         <p className="my-3 text-sm">
-          Subí los ZIP originales de la versión 0.4.0. Al publicar el primero, la ficha aparece en Productos. Para retirar la ficha sin borrar archivos, ocultá todas las plataformas.
+          Para Mac y Windows, subí los ZIP originales de la versión 0.4.0. Al publicar el primero, la ficha aparece en Productos. Para retirar la ficha sin borrar archivos, ocultá todas las plataformas.
         </p>
         <div className="my-4">
           <p className="mb-2 text-sm text-white/70">
@@ -168,7 +169,18 @@ export function FocusTime({
               key={key}
               className="my-3 flex flex-wrap items-center justify-between gap-3"
             >
-              {label}
+              <div>
+                {label}
+                {key === "aax" && (
+                  <p className="mt-1 text-xs text-white/70">
+                    {!platforms.includes(key)
+                      ? "ZIP de hasta 16 MB. Se guarda oculto hasta que lo publiques."
+                      : hidden.includes(key)
+                        ? "Oculto. Publicá solo el instalador firmado y probado."
+                        : "Publicado"}
+                  </p>
+                )}
+              </div>
               {platforms.includes(key) && (
                 <button
                   className={button}
@@ -183,7 +195,7 @@ export function FocusTime({
                     })
                   }
                 >
-                  {hidden.includes(key) ? "Volver a mostrar" : "Ocultar"}
+                  {hidden.includes(key) ? (key === "aax" ? "Publicar" : "Volver a mostrar") : "Ocultar"}
                 </button>
               )}
               {platforms.includes(key) ? (
@@ -203,6 +215,10 @@ export function FocusTime({
                         "archive",
                       ) as HTMLInputElement
                     ).files?.[0];
+                    if (key === "aax" && file && file.size > 16 * 1024 * 1024) {
+                      setError("El ZIP de AAX supera los 16 MB.");
+                      return;
+                    }
                     if (file) publish(key, file);
                   }}
                 >
@@ -215,7 +231,7 @@ export function FocusTime({
                     className="max-w-full text-sm"
                   />
                   <button disabled={busy} className={button}>
-                    Publicar
+                    {key === "aax" ? "Subir ZIP" : "Publicar"}
                   </button>
                 </form>
               )}
@@ -252,7 +268,7 @@ export function FocusTime({
   if (account)
     return (
       <article className="mb-5 rounded-xl border border-[#edc77f]/30 p-5">
-        <h3 className="mb-3 text-lg font-bold">Focus Time · 0.4.0</h3>
+        <h3 className="mb-3 text-lg font-bold">Focus Time{!platforms.includes("aax") && " · 0.4.0"}</h3>
         {downloads}
       </article>
     );
@@ -261,7 +277,7 @@ export function FocusTime({
       <Cover />
       <div className="space-y-4">
         <div className="text-xs font-bold uppercase tracking-widest text-[#edc77f]">
-          Plugin gratuito　/　0.4.0
+          Plugin gratuito{!platforms.includes("aax") && "　/　0.4.0"}
         </div>
         {catalog ? (
           <>
