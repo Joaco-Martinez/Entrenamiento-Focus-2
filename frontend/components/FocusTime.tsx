@@ -368,12 +368,7 @@ export function FocusTime({
             Obtener plugin gratis
           </Link>
         ) : owned ? (
-          <>
-            <Link className="block underline" href="/dashboard">
-              Guardado en Mis productos
-            </Link>
-            {downloads}
-          </>
+          downloads
         ) : preview ? (
           <button type="button" disabled className={button}>
             OBTENER GRATIS
