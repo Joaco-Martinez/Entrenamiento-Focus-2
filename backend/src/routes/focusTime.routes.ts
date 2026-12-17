@@ -9,6 +9,8 @@ import {
 import { adminOnly } from "../common/middlewares/adminOnly";
 import { asyncHandler } from "../common/utils/asyncHandler";
 
+const mac090 = "0277aae8341bf92e98037998270d0d32d9f380a2edeb76e6a533912d0dca6262";
+const windows090 = "e5081346cdae44ee2488e90369cf18cf8316b9655d48ab12265df91027e16b37";
 const files = new Map([
   ["mac", "31aed23bfdaeeddb77c3d7b8a791ea8078162ca77396a29ebecd7f7ef8116506"],
   [
@@ -111,12 +113,17 @@ focusTime.post(
       return res.status(400).json({
         message: "Elegí un ZIP con el instalador o el paquete .aaxplugin.",
       });
+    const digest = createHash("sha256").update(req.file.buffer).digest("hex");
     if (
       !aax &&
-      createHash("sha256").update(req.file.buffer).digest("hex") !== files.get(platform)
+      digest !== files.get(platform) &&
+      !(platform === "windows" && digest === windows090) &&
+      !(platform === "mac" && digest === mac090)
     )
       return res.status(400).json({
-        message: "Elegí el ZIP original de Focus Time 0.4.0 para este sistema.",
+        message: platform === "windows"
+          ? "Elegí el ZIP de Windows VST3 0.9.0 con la guía PDF o el original 0.4.0."
+          : "Elegí el ZIP de Mac Universal 0.9.0 con la guía PDF o el original 0.4.0.",
       });
     const archive = new Uint8Array(req.file.buffer);
     await prisma.focusInstaller.upsert({
@@ -183,11 +190,14 @@ focusTime.get(
       where: { platform },
     });
     if (!file?.visible || !supported(platform)) return res.sendStatus(404);
+    const version = createHash("sha256").update(Buffer.from(file.archive)).digest("hex") ===
+      (platform === "windows" ? windows090 : mac090)
+      ? "0.9.0" : "0.4.0";
     res
       .attachment(
         platform === "aax"
           ? "FocusTime-AAX.zip"
-          : "FocusTime-0.4.0-" +
+          : `FocusTime-${version}-` +
               (platform === "mac" ? "Mac-Universal" : "Windows-x64") +
               ".zip",
       )

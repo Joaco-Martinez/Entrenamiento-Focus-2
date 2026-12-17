@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/api";
 const api = "/products/focus-time";
 const path = "/recursos/focus-time";
 const targets = {
-  mac: "Mac Universal · VST3 y AU",
+  mac: "Mac Universal (Intel y Apple Silicon) · VST3 y AU",
   windows: "Windows x64 · VST3",
   aax: "AAX",
 };
@@ -85,7 +85,7 @@ export function FocusTime({
     catalog = view === "catalog";
   useEffect(() => {
     if (preview) {
-      setPlatforms(Object.keys(targets));
+      setPlatforms(["mac", "windows"]);
       return;
     }
     if (loading) return;
@@ -155,7 +155,7 @@ export function FocusTime({
           Focus Time · Publicar instaladores gratuitos
         </summary>
         <p className="my-3 text-sm">
-          Para Mac y Windows, subí los ZIP originales de la versión 0.4.0. Al publicar el primero, la ficha aparece en Productos. Para retirar la ficha sin borrar archivos, ocultá todas las plataformas.
+          Subí el ZIP sin descomprimir. Para Mac Universal y Windows x64 usá los paquetes 0.9.0 con la guía PDF. También se aceptan los ZIP originales 0.4.0 de Mac y Windows. Al publicar el primero, la ficha aparece en Productos. Para retirar la ficha sin borrar archivos, ocultá todas las plataformas.
         </p>
         <div className="my-4">
           <p className="mb-2 text-sm text-white/70">
@@ -268,7 +268,7 @@ export function FocusTime({
   if (account)
     return (
       <article className="mb-5 rounded-xl border border-[#edc77f]/30 p-5">
-        <h3 className="mb-3 text-lg font-bold">Focus Time{!platforms.includes("aax") && " · 0.4.0"}</h3>
+        <h3 className="mb-3 text-lg font-bold">Focus Time</h3>
         {downloads}
       </article>
     );
@@ -277,7 +277,7 @@ export function FocusTime({
       <Cover />
       <div className="space-y-4">
         <div className="text-xs font-bold uppercase tracking-widest text-[#edc77f]">
-          Plugin gratuito{!platforms.includes("aax") && "　/　0.4.0"}
+          Plugin gratuito
         </div>
         {catalog ? (
           <>
