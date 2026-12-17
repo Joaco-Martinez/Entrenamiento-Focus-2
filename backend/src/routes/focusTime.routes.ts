@@ -194,6 +194,7 @@ focusTime.get(
       (platform === "windows" ? windows090 : mac090)
       ? "0.9.0" : "0.4.0";
     res
+      .set("Access-Control-Expose-Headers", "Content-Disposition")
       .attachment(
         platform === "aax"
           ? "FocusTime-AAX.zip"

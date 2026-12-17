@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownToLine, Play } from "lucide-react";
+import { ArrowDownToLine, Play, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
 
@@ -69,6 +70,7 @@ export function FocusTime({
   const { isAuth, loading, user } = useAuth();
   const [platforms, setPlatforms] = useState<string[] | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
+  const thanks = useRef<HTMLDialogElement>(null);
   const preview = view === "preview";
   function manage(rows: { platform: string; visible: boolean }[]) {
     setHidden(rows.filter((r) => !r.visible).map((r) => r.platform));
@@ -244,22 +246,75 @@ export function FocusTime({
   if (!platforms) return warning || <p>Cargando Focus Time…</p>;
   if (!platforms.length && !account)
     return <p>Focus Time todavía no está disponible para descargar.</p>;
+  async function download(key: string) {
+    const response = await fetch(process.env.NEXT_PUBLIC_API_URL + api + "/download/" + key, {
+      credentials: "include",
+    });
+    if (!response.ok || !response.headers.get("content-type")?.includes("zip")) {
+      throw new Error("No se pudo descargar el instalador. Actualizá la página y volvé a intentarlo.");
+    }
+    const zip = await response.blob();
+    if (!zip.size) throw new Error("El archivo está vacío. Volvé a intentarlo.");
+    const name = response.headers.get("content-disposition")?.match(/filename="([^"]+\.zip)"/i);
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(zip);
+    link.href = url;
+    link.download = name?.[1] ?? "FocusTime-" + key + ".zip";
+    document.body.appendChild(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    thanks.current?.showModal();
+  }
+
   const downloads = (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {Object.entries(targets)
           .filter(([k]) => platforms.includes(k))
           .map(([key, label]) => (
-            <a
+            <button
+              type="button"
               className={button}
               key={key}
-              href={process.env.NEXT_PUBLIC_API_URL + api + "/download/" + key}
+              disabled={busy}
+              onClick={() => run(() => download(key))}
             >
               <ArrowDownToLine size={16} />
               {label}
-            </a>
+            </button>
           ))}
       </div>
+      {busy && <p role="status">Descargando instalador…</p>}
+      {account && warning}
+      <dialog
+        ref={thanks}
+        aria-label="¡Gracias por elegir Focus Time!"
+        className="fixed inset-0 m-auto w-fit max-w-[96vw] border-0 bg-black p-0 text-white backdrop:bg-black/80"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+      >
+        <Image
+          src="/focus-time-gracias.webp"
+          width={941}
+          height={1671}
+          unoptimized
+          className="block h-auto max-h-[94dvh] w-auto max-w-[96vw] object-contain"
+          alt="¡Gracias por elegir Focus Time! Gratis por tiempo limitado. Si lo descargás ahora, tenés todas las funciones para siempre, sin suscripciones ni pagos. ¿Nos ayudás a compartirlo? Subí una historia utilizando Focus Time y etiquetanos. @mati.mixer y @knnoknno. Matías Ledesma y Franco Cano."
+        />
+        <button
+          type="button"
+          aria-label="Cerrar"
+          className="absolute right-1 top-0 grid size-10 place-items-center rounded-full bg-black text-white hover:text-[#edc77f]"
+          onClick={() => thanks.current?.close()}
+        >
+          <X size={20} />
+        </button>
+      </dialog>
       {!platforms.length && (
         <p className="text-sm text-white/65">Descargas temporalmente suspendidas.</p>
       )}
@@ -294,6 +349,9 @@ export function FocusTime({
             <p className="text-sm leading-relaxed text-white/85">
               Organizá tus sesiones de trabajo con el método Pomodoro y llevá un
               registro del tiempo dedicado a cada proyecto.
+              <span className="mt-2 block text-[#edc77f] underline underline-offset-4">
+                Desarrollado por Matías Ledesma y Franco Cano
+              </span>
             </p>
           </>
         )}
