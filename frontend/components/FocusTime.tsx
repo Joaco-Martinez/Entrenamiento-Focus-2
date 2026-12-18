@@ -95,8 +95,8 @@ function Cover() {
 }
 
 
-function Card({ copy, names, catalog, owned, children }: {
-  copy: typeof defaults; names: string[]; catalog: boolean; owned: boolean; children: React.ReactNode;
+function Card({ copy, catalog, owned, children }: {
+  copy: typeof defaults; catalog: boolean; owned: boolean; children: React.ReactNode;
 }) {
   return (
     <article className="grid items-center gap-7 overflow-hidden rounded-3xl border border-[#edc77f]/25 bg-[radial-gradient(ellipse_at_top_left,#423424,#101012_60%)] p-4 text-white md:grid-cols-2 md:p-9">
@@ -231,7 +231,7 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
             <button className={button}>Guardar textos</button>
           </form>
           <p className="mb-2 text-sm text-white/70">Vista previa de Productos y de la ficha</p>
-          {[true, false].map(catalog => <Card key={String(catalog)} copy={copy} names={names} owned={false} catalog={catalog}>
+          {[true, false].map(catalog => <Card key={String(catalog)} copy={copy} owned={false} catalog={catalog}>
             <button type="button" disabled className={button}>{catalog ? copy.catalogButton : copy.claimButton}</button>
           </Card>)}
         </details>
@@ -407,7 +407,7 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
     );
 
   return (
-    <Card copy={copy} names={items.map(i => i.name)} catalog={catalog} owned={owned}>
+    <Card copy={copy} catalog={catalog} owned={owned}>
         {catalog ? (
           <Link className={button} href={path}>
             {copy.catalogButton}
