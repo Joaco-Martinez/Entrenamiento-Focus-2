@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { usersService } from "@/services/users.service";
@@ -47,91 +46,18 @@ const countries = [
   { code: "GB", label: "🇬🇧 Reino Unido" },
 ];
 
-const countryDialCodes: Record<string, string> = {
-  AR: "54",
-  BO: "591",
-  CL: "56",
-  CO: "57",
-  CR: "506",
-  CU: "53",
-  DO: "1",
-  EC: "593",
-  SV: "503",
-  ES: "34",
-  GT: "502",
-  HN: "504",
-  MX: "52",
-  NI: "505",
-  PA: "507",
-  PY: "595",
-  PE: "51",
-  PR: "1",
-  UY: "598",
-  VE: "58",
-  US: "1",
-  BR: "55",
-  IT: "39",
-  FR: "33",
-  DE: "49",
-  CA: "1",
-  GB: "44",
-};
-
-const phonePlaceholders: Record<string, string> = {
-  AR: "3516763620",
-  BO: "71234567",
-  CL: "912345678",
-  CO: "3001234567",
-  CR: "88887777",
-  CU: "51234567",
-  DO: "8095551234",
-  EC: "0991234567",
-  SV: "70123456",
-  ES: "612345678",
-  GT: "51234567",
-  HN: "91234567",
-  MX: "5512345678",
-  NI: "81234567",
-  PA: "61234567",
-  PY: "981123456",
-  PE: "987654321",
-  PR: "7875551234",
-  UY: "91234567",
-  VE: "4121234567",
-  US: "3055551234",
-  BR: "11999999999",
-  IT: "3123456789",
-  FR: "612345678",
-  DE: "15123456789",
-  CA: "4165551234",
-  GB: "7123456789",
-};
-
-const normalizePhone = (value: string) => value.replace(/\D/g, "");
-
-const buildInternationalPhone = (country: string, phone: string) => {
-  const cleanPhone = normalizePhone(phone);
-  const dialCode = countryDialCodes[country] || "";
-
-  if (!cleanPhone) return "";
-  if (!dialCode) return cleanPhone;
-
-  return `+${dialCode}${cleanPhone}`;
-};
-
 export default function RegisterPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isAuth, loading: authLoading } = useAuth();
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [firstName, ...rest] = fullName.trim().split(/\s+/);
+  const lastName = rest.join(" ");
+  const [showPassword, setShowPassword] = useState(false);
   const [country, setCountry] = useState("AR");
-  const [phone, setPhone] = useState("");
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,9 +67,6 @@ export default function RegisterPageClient() {
     () => searchParams.get("redirect") || "/login",
     [searchParams]
   );
-
-  const dialCode = countryDialCodes[country] || "";
-  const phonePlaceholder = phonePlaceholders[country] || "123456789";
 
   useEffect(() => {
     if (!authLoading && isAuth) {
@@ -157,34 +80,13 @@ export default function RegisterPageClient() {
       upper: passwordRules.upper(password),
       lower: passwordRules.lower(password),
       number: passwordRules.number(password),
-      match: password.length > 0 && password === confirmPassword,
     };
-  }, [password, confirmPassword]);
+  }, [password]);
 
   const validate = () => {
-    const cleanFirstName = firstName.trim();
-    const cleanLastName = lastName.trim();
-    const cleanPhone = normalizePhone(phone);
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanCountry = country.trim().toUpperCase();
-
-    if (!cleanFirstName) return "Ingresá tu nombre.";
-    if (cleanFirstName.length < 2) {
-      return "El nombre debe tener mínimo 2 caracteres.";
-    }
-
-    if (!cleanLastName) return "Ingresá tu apellido.";
-    if (cleanLastName.length < 2) {
-      return "El apellido debe tener mínimo 2 caracteres.";
-    }
-
-    if (!cleanCountry) return "Seleccioná tu país.";
-
-    if (!cleanPhone) return "Ingresá tu teléfono.";
-    if (cleanPhone.length < 6) return "El teléfono es muy corto.";
-
-    if (!cleanEmail) return "Ingresá tu email.";
-    if (!isValidEmail(cleanEmail)) return "Email inválido.";
+    if (!firstName || !lastName) return "Ingresá tu nombre y apellido.";
+    if (!isValidEmail(email)) return "Ingresá un correo electrónico válido.";
+    if (!country) return "Seleccioná tu país.";
 
     if (!checks.minLen) {
       return "La contraseña debe tener mínimo 8 caracteres.";
@@ -200,10 +102,6 @@ export default function RegisterPageClient() {
 
     if (!checks.number) {
       return "La contraseña debe tener al menos 1 número.";
-    }
-
-    if (password !== confirmPassword) {
-      return "Las contraseñas no coinciden.";
     }
 
     return null;
@@ -226,9 +124,8 @@ export default function RegisterPageClient() {
       await usersService.register({
         email: email.trim().toLowerCase(),
         password,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        phone: buildInternationalPhone(country, phone),
+        firstName,
+        lastName,
         country: country.trim().toUpperCase(),
       });
 
@@ -254,7 +151,7 @@ export default function RegisterPageClient() {
     );
   }
 
-  return  (
+  return (
   <div className="mt-16 min-h-screen bg-[#0B0B0B] text-white">
     {/* BG glow */}
     <div className="pointer-events-none fixed inset-0">
@@ -263,10 +160,10 @@ export default function RegisterPageClient() {
     </div>
 
     {/* MAIN */}
-    <main className="relative z-10 mx-auto grid max-w-6xl items-start gap-10 px-6 py-16 md:grid-cols-2">
+    <main className="relative z-10 mx-auto grid max-w-6xl items-start gap-6 px-5 py-6 md:gap-10 md:px-6 md:py-16 md:grid-cols-2">
       
       {/* LEFT */}
-      <div>
+      <div className="hidden md:block">
         <h1 className="text-4xl font-extrabold leading-tight md:text-6xl">
           Creá tu cuenta y <span className="text-yellow-400">empezá</span>
           <br />
@@ -299,54 +196,57 @@ export default function RegisterPageClient() {
           <div className="mb-5">
             <h2 className="text-xl font-bold">Crear cuenta</h2>
             <p className="mt-1 text-sm text-white/60">
-              Completá los datos para registrarte.
+              Completá estos cuatro datos para empezar.
             </p>
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
               {error}
             </div>
           )}
 
           {success && (
-            <div className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+            <div role="status" className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
               {success}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-2 block text-sm font-semibold text-white/85">
-                Nombre
+              <label htmlFor="fullName" className="mb-2 block text-sm font-semibold text-white/85">
+                Nombre y apellido
               </label>
               <input
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
+                id="fullName" name="fullName" autoComplete="name" required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
                 type="text"
-                placeholder="Joaquin"
+                placeholder="Joaquín Martínez"
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-white/85">
-                Apellido
+              <label htmlFor="email" className="mb-2 block text-sm font-semibold text-white/85">
+                Correo electrónico
               </label>
               <input
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                type="text"
-                placeholder="Martinez"
+                id="email" name="email" autoComplete="email" required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                type="email"
+                placeholder="tu@correo.com"
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-white/85">
+              <label htmlFor="country" className="mb-2 block text-sm font-semibold text-white/85">
                 País
               </label>
               <select
+                id="country" name="country" autoComplete="country" required
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3"
@@ -360,69 +260,32 @@ export default function RegisterPageClient() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-white/85">
-                Teléfono
+              <label htmlFor="password" className="mb-2 block text-sm font-semibold text-white/85">
+                Contraseña
               </label>
-
-              <div className="flex rounded-xl border border-white/10 bg-black/40">
-                <div className="flex items-center border-r border-white/10 px-4 text-white/70">
-                  +{dialCode}
-                </div>
+              <div className="relative">
                 <input
-                  value={phone}
-                  onChange={(e) => setPhone(normalizePhone(e.target.value))}
-                  type="tel"
-                  placeholder={phonePlaceholder}
-                  className="w-full bg-transparent px-4 py-3"
+                  id="password" name="password" autoComplete="new-password" required
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby="password-help"
+                  placeholder="Creá tu contraseña"
+                  className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-4 pr-24"
                 />
+                <button
+                  type="button"
+                  aria-controls="password"
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  onClick={() => setShowPassword(shown => !shown)}
+                  className="absolute inset-y-0 right-0 px-4 text-sm font-semibold text-yellow-400"
+                >
+                  {showPassword ? "Ocultar" : "Mostrar"}
+                </button>
               </div>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-white/85">
-                Email
-              </label>
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                type="email"
-                placeholder="nuevo@example.com"
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3"
-              />
-            </div>
-
-            <div>
-  <label className="mb-2 block text-sm font-semibold text-white/85">
-    Contraseña
-  </label>
-  <input
-    value={password}
-    onChange={(e) => setPassword(e.target.value)}
-    type="password"
-    placeholder="MiPassword123"
-    className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-white placeholder:text-white/35 outline-none transition focus:border-yellow-400/50 focus:ring-2 focus:ring-yellow-400/15"
-  />
-
-  {/* RULES */}
-  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-white/65">
-    <Rule ok={checks.minLen} label="8+ caracteres" />
-    <Rule ok={checks.upper} label="1 mayúscula" />
-    <Rule ok={checks.lower} label="1 minúscula" />
-    <Rule ok={checks.number} label="1 número" />
-  </div>
-</div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-white/85">
-                Confirmar contraseña
-              </label>
-              <input
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                type="password"
-                placeholder="Repetí tu contraseña"
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3"
-              />
+              <p id="password-help" className="mt-2 text-sm leading-5 text-white/70">
+                Mínimo 8 caracteres, con mayúscula, minúscula y número.
+              </p>
             </div>
 
             <button
@@ -442,14 +305,4 @@ export default function RegisterPageClient() {
     </main>
   </div>
 );
-}
-function Rule({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-      <span className={`text-xs ${ok ? "text-emerald-300" : "text-white/45"}`}>
-        {ok ? "✓" : "•"}
-      </span>
-      <span className={ok ? "text-white/80" : "text-white/55"}>{label}</span>
-    </div>
-  );
 }
