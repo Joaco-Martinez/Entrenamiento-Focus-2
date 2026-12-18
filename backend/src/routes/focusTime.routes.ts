@@ -189,14 +189,14 @@ focusTime.post("/publish/:platform", authRequired, adminOnly, receive("zip", 32)
     if (!req.file || !supported(platform) || (!label && platform.startsWith("extra-")))
       return res.status(400).json({ message: "Elegí un archivo y escribí un nombre." });
     if (!validZip(platform, req.file.originalname, req.file.buffer))
-      return res.status(400).json({ message: "Usá un ZIP sin contraseña con el instalador correcto. Mac admite .pkg o .dmg y Windows .exe o .msi. No subas el generador." });
+      return res.status(400).json({ message: "El ZIP no contiene un instalador válido para la plataforma seleccionada. Revisá que esté completo, sin contraseña y que corresponda a esta descarga." });
     const archive = new Uint8Array(req.file.buffer);
     const filename = req.file.originalname.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+/, "").replace(/\.zip$/i, "").slice(0, 120) + ".zip";
     const data = { archive, filename, ...(label ? { label } : {}) };
     const item = await prisma.focusInstaller.upsert({
       where: { platform },
       create: { platform, ...data, visible: false },
-      update: platform === "aax" ? { ...data, visible: false } : data,
+      update: { ...data, visible: false },
       select: meta,
     });
     res.json(item);
