@@ -63,6 +63,19 @@ function receive(field: string, mb: number) {
 }
 
 const fields = ["badge", "catalog", "tagline", "description", "credits", "catalogButton", "claimButton", "alt"];
+type DownloadGroup = "plugin" | "desktop" | "mobile";
+const validGroups: DownloadGroup[] = ["plugin", "desktop", "mobile"];
+function defaultGroup(platform: string): DownloadGroup { return platform === "mac-app" || platform === "windows-app" ? "desktop" : "plugin"; }
+async function getGroups(): Promise<Record<string, DownloadGroup>> {
+  const row = await prisma.focusContent.findUnique({ where: { id: "installer-groups" } });
+  if (!row) return {};
+  try { const parsed = JSON.parse(row.value); return parsed && typeof parsed === "object" ? parsed : {}; } catch { return {}; }
+}
+async function setGroup(platform: string, group: DownloadGroup) {
+  const current = await getGroups();
+  current[platform] = group;
+  await prisma.focusContent.upsert({ where: { id: "installer-groups" }, create: { id: "installer-groups", value: JSON.stringify(current) }, update: { value: JSON.stringify(current) } });
+}
 const meta = { platform: true, label: true, filename: true, visible: true } as const;
 function labelOf(value: unknown) {
   return typeof value === "string" && value.trim().length <= 90 ? value.trim() : "";
@@ -86,14 +99,15 @@ focusTime.get(
 
 
 focusTime.get("/page", asyncHandler(async (_, res) => {
-  const [copy, poster, items] = await Promise.all([
+  const [copy, poster, items, groupMap] = await Promise.all([
     prisma.focusContent.findUnique({ where: { id: "copy" } }),
     prisma.focusContent.findUnique({ where: { id: "poster" }, select: { id: true } }),
     prisma.focusInstaller.findMany({
       where: { visible: true }, select: { platform: true, label: true }, orderBy: { platform: "asc" },
     }),
+    getGroups(),
   ]);
-  res.json({ copy: copy ? JSON.parse(copy.value) : {}, poster: !!poster, items });
+  res.json({ copy: copy ? JSON.parse(copy.value) : {}, poster: !!poster, items: items.map(item => ({ ...item, group: groupMap[item.platform] || defaultGroup(item.platform) })) });
 }));
 
 focusTime.post("/copy", authRequired, adminOnly, asyncHandler(async (req, res) => {
@@ -132,12 +146,18 @@ focusTime.delete("/poster", authRequired, adminOnly, asyncHandler(async (_, res)
 }));
 
 focusTime.get("/manage", authRequired, adminOnly, asyncHandler(async (_, res) => {
-  res.json(await prisma.focusInstaller.findMany({ select: meta, orderBy: { platform: "asc" } }));
+  const [items, groupMap] = await Promise.all([
+    prisma.focusInstaller.findMany({ select: meta, orderBy: { platform: "asc" } }), getGroups(),
+  ]);
+  res.json(items.map(item => ({ ...item, group: groupMap[item.platform] || defaultGroup(item.platform) })));
 }));
 focusTime.post("/label/:platform", authRequired, adminOnly, asyncHandler(async (req, res) => {
   const label = labelOf(req.body?.label);
   if (!label || !supported(req.params.platform)) return res.status(400).json({ message: "Revisá el nombre." });
+  const category = req.body?.category;
+  if (!validGroups.includes(category)) return res.status(400).json({ message: "Elegí una categoría válida." });
   await prisma.focusInstaller.update({ where: { platform: req.params.platform }, data: { label }, select: meta });
+  await setGroup(req.params.platform, category);
   res.json({ ok: true });
 }));
 focusTime.post(
@@ -164,6 +184,8 @@ focusTime.post("/publish/:platform", authRequired, adminOnly, receive("zip", 32)
   asyncHandler(async (req, res) => {
     const platform = req.params.platform === "new" ? "extra-" + randomUUID() : req.params.platform;
     const label = labelOf(req.body?.label);
+    const category = req.body?.category;
+    if (!validGroups.includes(category)) return res.status(400).json({ message: "Elegí una categoría válida." });
     if (!req.file || !supported(platform) || (!label && platform.startsWith("extra-")))
       return res.status(400).json({ message: "Elegí un archivo y escribí un nombre." });
     if (!validZip(platform, req.file.originalname, req.file.buffer))
@@ -177,7 +199,8 @@ focusTime.post("/publish/:platform", authRequired, adminOnly, receive("zip", 32)
       update: platform === "aax" ? { ...data, visible: false } : data,
       select: meta,
     });
-    res.json(item);
+    await setGroup(platform, category);
+    res.json({ ...item, group: category });
   }),
 );
 focusTime.delete(
