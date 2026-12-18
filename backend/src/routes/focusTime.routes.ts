@@ -10,7 +10,7 @@ import { adminOnly } from "../common/middlewares/adminOnly";
 import { asyncHandler } from "../common/utils/asyncHandler";
 
 
-const builtIn = ["mac", "windows", "mac-app", "windows-app", "aax"];
+const builtIn = ["mac", "windows", "mac-app", "windows-app", "aax", "ios", "android"];
 function supported(key: string) {
   return builtIn.includes(key) || /^extra-[a-f0-9-]{36}$/.test(key);
 }
@@ -39,8 +39,13 @@ function validZip(key: string, name: string, data: Buffer) {
       const mac = /\.(pkg|dmg)$/i.test(entry);
       const win = /\.(exe|msi)$/i.test(entry);
       const aax = /\.aaxplugin(\/Contents\/MacOS\/[^/]+)?$/i.test(entry);
-      if (key.startsWith("extra-") || (key.startsWith("mac") ? mac : key.startsWith("windows") ? win :
-          key === "aax" ? mac || win || aax : mac || win || aax || /\.(apk|aab|ipa|deb|rpm|appimage|msix|vst3)$/i.test(entry)))
+      const vst = /\.vst3(\/Contents\/[^/]+\/[^/]+)?$/i.test(entry);
+      if (key === "ios" ? /\.ipa$/i.test(entry) :
+          key === "android" ? /\.apk$/i.test(entry) :
+          key === "windows" ? win || vst :
+          key.startsWith("mac") ? mac : key.startsWith("windows") ? win :
+          key === "aax" ? mac || win || aax :
+          mac || win || aax || vst || /\.(apk|aab|ipa|deb|rpm|appimage|msix)$/i.test(entry))
         payload = true;
     }
     pos += 46 + len + data.readUInt16LE(pos + 30) + data.readUInt16LE(pos + 32);
@@ -65,16 +70,23 @@ function receive(field: string, mb: number) {
 const fields = ["badge", "catalog", "tagline", "description", "credits", "catalogButton", "claimButton", "alt"];
 type DownloadGroup = "plugin" | "desktop" | "mobile";
 const validGroups: DownloadGroup[] = ["plugin", "desktop", "mobile"];
-function defaultGroup(platform: string): DownloadGroup { return platform === "mac-app" || platform === "windows-app" ? "desktop" : "plugin"; }
-async function getGroups(): Promise<Record<string, DownloadGroup>> {
-  const row = await prisma.focusContent.findUnique({ where: { id: "installer-groups" } });
-  if (!row) return {};
-  try { const parsed = JSON.parse(row.value); return parsed && typeof parsed === "object" ? parsed : {}; } catch { return {}; }
+function defaultGroup(platform: string): DownloadGroup {
+  if (platform === "ios" || platform === "android") return "mobile";
+  return platform === "mac-app" || platform === "windows-app" ? "desktop" : "plugin";
 }
-async function setGroup(platform: string, group: DownloadGroup) {
-  const current = await getGroups();
-  current[platform] = group;
-  await prisma.focusContent.upsert({ where: { id: "installer-groups" }, create: { id: "installer-groups", value: JSON.stringify(current) }, update: { value: JSON.stringify(current) } });
+const prefix = "installer-group:";
+async function getGroups(): Promise<Record<string, DownloadGroup>> {
+  const rows = await prisma.focusContent.findMany({ where: { id: { startsWith: prefix } }, select: { id: true, value: true } });
+  const groups: Record<string, DownloadGroup> = {};
+  for (const row of rows) {
+    const group = validGroups.find(g => g === row.value);
+    if (group) groups[row.id.slice(prefix.length)] = group;
+  }
+  return groups;
+}
+function setGroup(platform: string, value: DownloadGroup) {
+  const id = prefix + platform;
+  return prisma.focusContent.upsert({ where: { id }, create: { id, value }, update: { value } });
 }
 const meta = { platform: true, label: true, filename: true, visible: true } as const;
 function labelOf(value: unknown) {
@@ -155,9 +167,10 @@ focusTime.post("/label/:platform", authRequired, adminOnly, asyncHandler(async (
   const label = labelOf(req.body?.label);
   if (!label || !supported(req.params.platform)) return res.status(400).json({ message: "Revisá el nombre." });
   const category = req.body?.category;
-  if (!validGroups.includes(category)) return res.status(400).json({ message: "Elegí una categoría válida." });
-  await prisma.focusInstaller.update({ where: { platform: req.params.platform }, data: { label }, select: meta });
-  await setGroup(req.params.platform, category);
+  if (category !== undefined && !validGroups.includes(category)) return res.status(400).json({ message: "Elegí una categoría válida." });
+  const rename = prisma.focusInstaller.update({ where: { platform: req.params.platform }, data: { label }, select: meta });
+  if (category) await prisma.$transaction([rename, setGroup(req.params.platform, category)]);
+  else await rename;
   res.json({ ok: true });
 }));
 focusTime.post(
@@ -185,21 +198,21 @@ focusTime.post("/publish/:platform", authRequired, adminOnly, receive("zip", 32)
     const platform = req.params.platform === "new" ? "extra-" + randomUUID() : req.params.platform;
     const label = labelOf(req.body?.label);
     const category = req.body?.category;
-    if (!validGroups.includes(category)) return res.status(400).json({ message: "Elegí una categoría válida." });
+    if (category !== undefined && !validGroups.includes(category)) return res.status(400).json({ message: "Elegí una categoría válida." });
     if (!req.file || !supported(platform) || (!label && platform.startsWith("extra-")))
       return res.status(400).json({ message: "Elegí un archivo y escribí un nombre." });
     if (!validZip(platform, req.file.originalname, req.file.buffer))
-      return res.status(400).json({ message: "Usá un ZIP sin contraseña con el instalador correcto. Mac admite .pkg o .dmg y Windows .exe o .msi. No subas el generador." });
+      return res.status(400).json({ message: "Usá un ZIP sin contraseña con el instalador correcto. Mac admite .pkg o .dmg y Windows .exe o .msi (también .vst3 para el plugin). Para iPhone usá .ipa y para Android .apk." });
     const archive = new Uint8Array(req.file.buffer);
     const filename = req.file.originalname.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+/, "").replace(/\.zip$/i, "").slice(0, 120) + ".zip";
     const data = { archive, filename, ...(label ? { label } : {}) };
-    const item = await prisma.focusInstaller.upsert({
+    const upload = prisma.focusInstaller.upsert({
       where: { platform },
       create: { platform, ...data, visible: false },
       update: platform === "aax" ? { ...data, visible: false } : data,
       select: meta,
     });
-    await setGroup(platform, category);
+    const item = category ? (await prisma.$transaction([upload, setGroup(platform, category)]))[0] : await upload;
     res.json({ ...item, group: category });
   }),
 );
@@ -208,9 +221,11 @@ focusTime.delete(
   authRequired,
   adminOnly,
   asyncHandler(async (req, res) => {
-    await prisma.focusInstaller.deleteMany({
-      where: { platform: req.params.platform },
-    });
+    const platform = req.params.platform;
+    await prisma.$transaction([
+      prisma.focusInstaller.deleteMany({ where: { platform } }),
+      prisma.focusContent.deleteMany({ where: { id: prefix + platform } }),
+    ]);
     res.json({ ok: true });
   }),
 );
