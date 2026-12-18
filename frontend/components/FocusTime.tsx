@@ -14,6 +14,8 @@ const targets: Record<string, string> = {
   "mac-app": "Mac Universal · Standalone",
   "windows-app": "Windows x64 · Standalone",
   aax: "AAX",
+  ios: "iPhone / iOS",
+  android: "Android",
 };
 const original = "/focus-time-gracias.webp";
 const defaults = {
@@ -31,8 +33,15 @@ const titles: typeof defaults = {
   description: "Descripción de la ficha", credits: "Créditos",
   catalogButton: "Botón en Productos", claimButton: "Botón en la ficha", alt: "Texto alternativo del cartel",
 };
-type Item = { platform: string; label?: string | null; filename?: string | null; visible?: boolean };
+type Group = "plugin" | "desktop" | "mobile";
+type Item = { platform: string; label?: string | null; filename?: string | null; visible?: boolean; group?: Group };
 type Page = { copy: Partial<typeof defaults>; items: Item[]; poster: boolean };
+const groups: { key: Group; title: string; description: string }[] = [
+  { key: "plugin", title: "Plugins para DAW", description: "Instalá Focus Time dentro de tu DAW." },
+  { key: "desktop", title: "Aplicación de escritorio", description: "Usá Focus Time sin abrir un DAW." },
+  { key: "mobile", title: "Aplicación móvil", description: "Llevá Focus Time con vos." },
+];
+function defaultGroup(key: string): Group { return key === "ios" || key === "android" ? "mobile" : key === "mac-app" || key === "windows-app" ? "desktop" : "plugin"; }
 const input = "block mt-1 w-full rounded-lg border border-white/20 bg-black/40 p-2 text-sm text-white";
 function ordered(items: Item[], admin = false) {
   return [...new Set([...Object.keys(targets), ...items.map(i => i.platform)])]
@@ -95,8 +104,8 @@ function Cover() {
 }
 
 
-function Card({ copy, names, catalog, owned, children }: {
-  copy: typeof defaults; names: string[]; catalog: boolean; owned: boolean; children: React.ReactNode;
+function Card({ copy, catalog, owned, children }: {
+  copy: typeof defaults; catalog: boolean; owned: boolean; children: React.ReactNode;
 }) {
   return (
     <article className="grid items-center gap-7 overflow-hidden rounded-3xl border border-[#edc77f]/25 bg-[radial-gradient(ellipse_at_top_left,#423424,#101012_60%)] p-4 text-white md:grid-cols-2 md:p-9">
@@ -114,7 +123,6 @@ function Card({ copy, names, catalog, owned, children }: {
             {copy.credits && <span className="mt-2 block text-[#edc77f] underline underline-offset-4">{copy.credits}</span>}
           </p>
         </>}
-        {!owned && <p className={catalog ? "text-sm text-[#edc77f]" : "text-sm font-bold text-[#edc77f]"}>{names.join(catalog ? "  /  " : " | ")}</p>}
         {children}
       </div>
     </article>
@@ -125,7 +133,7 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
   const [rows, setRows] = useState(initial);
   const [copy, setCopy] = useState({ ...defaults, ...page.copy });
   const [poster, setPoster] = useState(original);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Group | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -144,7 +152,7 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
   const refresh = async () => setRows(await apiFetch(api + "/manage"));
   const list = ordered(rows, true);
   const names = list.filter(r => r.item?.visible).map(r => r.name);
-  function row(key: string, name: string, item?: Item) {
+  function row(key: string, name: string, item?: Item, group = defaultGroup(key)) {
     return (
       <div key={key + (item?.label || "")} className="my-3 rounded-xl border border-white/15 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -165,22 +173,27 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
             if (file?.name) {
               const result = await apiFetch(api + "/publish/" + key, { method: "POST", body: data });
               form.reset();
-              if (key === "new") setAdding(false);
+              if (key === "new") setAdding(null);
               await refresh();
               return result.visible ? "Instalador actualizado." : "ZIP guardado. Pulsá Publicar cuando esté listo.";
             }
-            await apiFetch(api + "/label/" + key, { method: "POST", body: JSON.stringify({ label }) });
+            await apiFetch(api + "/label/" + key, { method: "POST", body: JSON.stringify({ label, category: String(data.get("category") || defaultGroup(key)) }) });
             await refresh();
-            return "Nombre actualizado.";
+            return "Nombre y categoría guardados.";
           });
         }}>
+          <label className="block text-sm text-white/75">Categoría
+            <select className={input} name="category" defaultValue={item?.group || group}>
+              {groups.map(group => <option key={group.key} value={group.key}>{group.title}</option>)}
+            </select>
+          </label>
           <label className="block text-sm text-white/75">Nombre del botón
             <input className={input} name="label" defaultValue={name} maxLength={90} required />
           </label>
           <div className="flex flex-wrap items-center gap-3">
             <input aria-label={"ZIP para " + (name || "nuevo instalador")} className="min-w-0 max-w-full text-sm" name="zip" type="file" accept=".zip" required={!item} />
             <button className={button}>{item ? "Guardar cambios" : "Subir ZIP"}</button>
-            {key === "new" && <button type="button" onClick={() => setAdding(false)}>Cancelar</button>}
+            {key === "new" && <button type="button" onClick={() => setAdding(null)}>Cancelar</button>}
           </div>
         </form>
         {item && <div className="mt-3 flex flex-wrap gap-5 text-sm">
@@ -207,9 +220,17 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
       <fieldset disabled={busy} className="mt-4 min-w-0 space-y-4">
         <details open>
           <summary className="cursor-pointer font-semibold">Instaladores · {names.length} publicados</summary>
-          <p className="mt-2 text-sm text-white/70">Subí un ZIP de hasta 32 MB con el instalador final. Cada descarga nueva queda oculta hasta que pulses Publicar. Para actualizar, elegí otro ZIP y guardá. Si ocultás todos, se retira la ficha de Productos.</p>
-          {list.map(r => row(r.key, r.name, r.item))}
-          {adding ? row("new", "") : <button type="button" className={button} onClick={() => setAdding(true)}>+ Agregar instalador</button>}
+          <p className="mt-2 text-sm text-white/70">Subí un ZIP de hasta 32 MB por instalador. Los nuevos quedan ocultos hasta que pulses Publicar. Para cambiar la categoría de un archivo existente, elegila y guardá sin volver a subirlo.</p>
+          {groups.map(group => (
+            <section key={group.key} className="mt-5 border-t border-white/15 pt-4">
+              <h3 className="font-semibold text-[#edc77f]">{group.title}</h3>
+              <p className="text-sm text-white/70">{group.key === "mobile" ? "iPhone (.ipa) o Android (.apk), cada uno en su ZIP." : group.description}</p>
+              {list.filter(r => (r.item?.group || defaultGroup(r.key)) === group.key)
+                .map(r => row(r.key, r.name, r.item))}
+              {adding === group.key ? row("new", "", undefined, group.key) :
+                <button type="button" disabled={adding !== null} className={button} onClick={() => setAdding(group.key)}>+ Agregar instalador</button>}
+            </section>
+          ))}
         </details>
         <details className="border-t border-white/15 pt-4">
           <summary className="cursor-pointer font-semibold">Textos y vista previa</summary>
@@ -231,7 +252,7 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
             <button className={button}>Guardar textos</button>
           </form>
           <p className="mb-2 text-sm text-white/70">Vista previa de Productos y de la ficha</p>
-          {[true, false].map(catalog => <Card key={String(catalog)} copy={copy} names={names} owned={false} catalog={catalog}>
+          {[true, false].map(catalog => <Card key={String(catalog)} copy={copy} owned={false} catalog={catalog}>
             <button type="button" disabled className={button}>{catalog ? copy.catalogButton : copy.claimButton}</button>
           </Card>)}
         </details>
@@ -350,21 +371,27 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
   }
 
   const downloads = (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        {items.map(({ key, name: label }) => (
-            <button
-              type="button"
-              className={button}
-              key={key}
-              disabled={busy}
-              onClick={() => run(() => download(key))}
-            >
-              <ArrowDownToLine size={16} />
-              {label}
-            </button>
-          ))}
-      </div>
+    <div className="flex flex-col gap-5">
+      {groups.map(group => {
+        const groupItems = items.filter(item => (item.item?.group || defaultGroup(item.key)) === group.key);
+        if (group.key !== "mobile" && !groupItems.length) return null;
+        return <section key={group.key} className="space-y-2">
+          <div>
+            <h2 className="text-base font-bold text-white">{group.title}</h2>
+            <p className="text-xs text-white/65">{group.description}</p>
+          </div>
+          <div className="flex flex-col items-start gap-2">
+            {groupItems.map(({ key, name: label }) => (
+              <button type="button" className={button + " w-full sm:w-auto"} key={key} disabled={busy} onClick={() => run(() => download(key))}>
+                <ArrowDownToLine size={16} />{label}
+              </button>
+            ))}
+            {group.key === "mobile" && ["ios", "android"].filter(key => !items.some(i => i.key === key)).map(key => (
+              <span key={key} className="rounded-xl border border-white/15 px-4 py-3 text-sm text-white/60">{targets[key]} · Próximamente</span>
+            ))}
+          </div>
+        </section>;
+      })}
       {busy && <p role="status">Descargando instalador…</p>}
       {account && warning}
       <dialog
@@ -407,7 +434,7 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
     );
 
   return (
-    <Card copy={copy} names={items.map(i => i.name)} catalog={catalog} owned={owned}>
+    <Card copy={copy} catalog={catalog} owned={owned}>
         {catalog ? (
           <Link className={button} href={path}>
             {copy.catalogButton}
