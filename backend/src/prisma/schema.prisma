@@ -468,7 +468,14 @@ model BudgetProposal {
   @@index([updatedAt])
 }
 
+model FocusContent {
+  id String @id
+  value String
+}
+
 model FocusInstaller {
+  label String?
+  filename String?
   visible Boolean @default(true)
   platform String @id
   archive Bytes

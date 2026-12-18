@@ -8,11 +8,43 @@ import { apiFetch } from "@/lib/api";
 
 const api = "/products/focus-time";
 const path = "/recursos/focus-time";
-const targets = {
+const targets: Record<string, string> = {
   mac: "Mac Universal (Intel y Apple Silicon) · VST3 y AU",
   windows: "Windows x64 · VST3",
+  "mac-app": "Mac Universal · Standalone",
+  "windows-app": "Windows x64 · Standalone",
   aax: "AAX",
 };
+const original = "/focus-time-gracias.webp";
+const defaults = {
+  badge: "Plugin gratuito",
+  catalog: "¿Cuánto tiempo le dedicás a cada mezcla? Llevá un control consciente de tu tiempo de trabajo y conocé la rentabilidad de cada proyecto.",
+  tagline: "Tu tiempo también tiene valor.",
+  description: "Organizá tus sesiones de trabajo con el método Pomodoro y llevá un registro del tiempo dedicado a cada proyecto.",
+  credits: "Desarrollado por Matías Ledesma y Franco Cano",
+  catalogButton: "Obtener plugin gratis",
+  claimButton: "OBTENER GRATIS",
+  alt: "¡Gracias por elegir Focus Time! Gratis por tiempo limitado. Si lo descargás ahora, tenés todas las funciones para siempre, sin suscripciones ni pagos. ¿Nos ayudás a compartirlo? Subí una historia utilizando Focus Time y etiquetanos. @mati.mixer y @knnoknno. Matías Ledesma y Franco Cano.",
+};
+const titles: typeof defaults = {
+  badge: "Etiqueta", catalog: "Descripción en Productos", tagline: "Frase destacada",
+  description: "Descripción de la ficha", credits: "Créditos",
+  catalogButton: "Botón en Productos", claimButton: "Botón en la ficha", alt: "Texto alternativo del cartel",
+};
+type Item = { platform: string; label?: string | null; filename?: string | null; visible?: boolean };
+type Page = { copy: Partial<typeof defaults>; items: Item[]; poster: boolean };
+const input = "block mt-1 w-full rounded-lg border border-white/20 bg-black/40 p-2 text-sm text-white";
+function ordered(items: Item[], admin = false) {
+  return [...new Set([...Object.keys(targets), ...items.map(i => i.platform)])]
+    .filter(key => admin || items.some(i => i.platform === key))
+    .map(key => {
+      const item = items.find(i => i.platform === key);
+      return { key, item, name: item?.label || targets[key] || key };
+    });
+}
+async function posterSrc() {
+  return (await apiFetch(api + "/poster")).src || original;
+}
 const button =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-[#edc77f] px-5 py-3 text-sm font-bold text-black hover:bg-[#ffdc9c] disabled:opacity-50";
 
@@ -62,60 +94,212 @@ function Cover() {
   );
 }
 
-export function FocusTime({
-  view,
-}: {
-  view: "catalog" | "detail" | "account" | "admin" | "preview";
+
+function Card({ copy, names, catalog, owned, children }: {
+  copy: typeof defaults; names: string[]; catalog: boolean; owned: boolean; children: React.ReactNode;
 }) {
+  return (
+    <article className="grid items-center gap-7 overflow-hidden rounded-3xl border border-[#edc77f]/25 bg-[radial-gradient(ellipse_at_top_left,#423424,#101012_60%)] p-4 text-white md:grid-cols-2 md:p-9">
+      <Cover />
+      <div className="min-w-0 space-y-4 break-words">
+        {copy.badge && <div className="text-xs font-bold uppercase tracking-widest text-[#edc77f]">{copy.badge}</div>}
+        {catalog ? <>
+          <h2 className="text-4xl font-bold">Focus Time</h2>
+          <p className="whitespace-pre-line text-white/85">{copy.catalog}</p>
+        </> : <>
+          <h1 className="text-5xl font-bold">FOCUS TIME</h1>
+          {copy.tagline && <p className="font-bold">{copy.tagline}</p>}
+          <p className="whitespace-pre-line text-sm leading-relaxed text-white/85">
+            {copy.description}
+            {copy.credits && <span className="mt-2 block text-[#edc77f] underline underline-offset-4">{copy.credits}</span>}
+          </p>
+        </>}
+        {!owned && <p className={catalog ? "text-sm text-[#edc77f]" : "text-sm font-bold text-[#edc77f]"}>{names.join(catalog ? "  /  " : " | ")}</p>}
+        {children}
+      </div>
+    </article>
+  );
+}
+
+function Editor({ page, initial }: { page: Page; initial: Item[] }) {
+  const [rows, setRows] = useState(initial);
+  const [copy, setCopy] = useState({ ...defaults, ...page.copy });
+  const [poster, setPoster] = useState(original);
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    if (page.poster) posterSrc().then(src => { if (live) setPoster(src); })
+      .catch(() => { if (live) setError("No se pudo leer el cartel actual."); });
+    return () => { live = false; };
+  }, [page.poster]);
+  async function save(action: () => Promise<string>) {
+    setBusy(true); setError(""); setNotice("");
+    try { setNotice(await action()); }
+    catch (err) { setError(err instanceof Error ? err.message : "No se pudo guardar."); }
+    finally { setBusy(false); }
+  }
+  const refresh = async () => setRows(await apiFetch(api + "/manage"));
+  const list = ordered(rows, true);
+  const names = list.filter(r => r.item?.visible).map(r => r.name);
+  function row(key: string, name: string, item?: Item) {
+    return (
+      <div key={key + (item?.label || "")} className="my-3 rounded-xl border border-white/15 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong className="break-all">{targets[key] || name || "Nuevo instalador"}</strong>
+          <span className={item?.visible ? "text-emerald-300" : "text-white/60"}>{item ? item.visible ? "Publicado" : "Oculto" : "Sin archivo"}</span>
+        </div>
+        {item && <p className="my-2 break-all text-xs text-white/70">{item.filename || "ZIP anterior"}</p>}
+        <form className="space-y-3" onSubmit={e => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const data = new FormData(form);
+          const file = data.get("zip") as File;
+          const label = String(data.get("label") || "").trim();
+          if (!label) return setError("Escribí el nombre del botón.");
+          if (file?.name && file.size > 32 * 1024 * 1024) return setError("El ZIP supera los 32 MB.");
+          if (file?.name && item && !window.confirm("¿Reemplazar el archivo de " + name + " por " + file.name + "?")) return;
+          void save(async () => {
+            if (file?.name) {
+              const result = await apiFetch(api + "/publish/" + key, { method: "POST", body: data });
+              form.reset();
+              if (key === "new") setAdding(false);
+              await refresh();
+              return result.visible ? "Instalador actualizado." : "ZIP guardado. Pulsá Publicar cuando esté listo.";
+            }
+            await apiFetch(api + "/label/" + key, { method: "POST", body: JSON.stringify({ label }) });
+            await refresh();
+            return "Nombre actualizado.";
+          });
+        }}>
+          <label className="block text-sm text-white/75">Nombre del botón
+            <input className={input} name="label" defaultValue={name} maxLength={90} required />
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <input aria-label={"ZIP para " + (name || "nuevo instalador")} className="min-w-0 max-w-full text-sm" name="zip" type="file" accept=".zip" required={!item} />
+            <button className={button}>{item ? "Guardar cambios" : "Subir ZIP"}</button>
+            {key === "new" && <button type="button" onClick={() => setAdding(false)}>Cancelar</button>}
+          </div>
+        </form>
+        {item && <div className="mt-3 flex flex-wrap gap-5 text-sm">
+          <button type="button" className="font-bold text-[#edc77f]" onClick={() => save(async () => {
+            await apiFetch(api + "/visibility/" + key, { method: "POST", body: JSON.stringify({ visible: !item.visible }) });
+            await refresh();
+            return item.visible ? "Descarga oculta." : "Descarga publicada.";
+          })}>{item.visible ? "Ocultar" : "Publicar"}</button>
+          <button type="button" className="text-red-300" onClick={() => {
+            if (window.confirm("¿Eliminar definitivamente " + name + " y su ZIP? Si querés conservarlo, usá Ocultar."))
+              void save(async () => {
+                await apiFetch(api + "/publish/" + key, { method: "DELETE" });
+                await refresh();
+                return "Instalador eliminado.";
+              });
+          }}>Eliminar ZIP</button>
+        </div>}
+      </div>
+    );
+  }
+  return (
+    <details className="rounded-2xl border border-white/15 p-4 text-white">
+      <summary className="cursor-pointer font-semibold text-[#edc77f]">Focus Time · Administrar descargas y página</summary>
+      <fieldset disabled={busy} className="mt-4 min-w-0 space-y-4">
+        <details open>
+          <summary className="cursor-pointer font-semibold">Instaladores · {names.length} publicados</summary>
+          <p className="mt-2 text-sm text-white/70">Subí un ZIP de hasta 32 MB con el instalador final. Cada descarga nueva queda oculta hasta que pulses Publicar. Para actualizar, elegí otro ZIP y guardá. Si ocultás todos, se retira la ficha de Productos.</p>
+          {list.map(r => row(r.key, r.name, r.item))}
+          {adding ? row("new", "") : <button type="button" className={button} onClick={() => setAdding(true)}>+ Agregar instalador</button>}
+        </details>
+        <details className="border-t border-white/15 pt-4">
+          <summary className="cursor-pointer font-semibold">Textos y vista previa</summary>
+          <form className="my-4 space-y-3" onSubmit={e => {
+            e.preventDefault();
+            void save(async () => {
+              await apiFetch(api + "/copy", { method: "POST", body: JSON.stringify(copy) });
+              return "Textos publicados.";
+            });
+          }}>
+            {(Object.keys(titles) as (keyof typeof titles)[]).map(k => {
+              const long = ["description", "catalog", "alt"].includes(k);
+              return <label key={k} className="block text-sm">{titles[k]}
+                <textarea rows={long ? 3 : 1} required={["alt", "claimButton", "catalogButton"].includes(k)}
+                  className={input} value={copy[k]} maxLength={long ? 1500 : 120}
+                  onChange={e => setCopy({ ...copy, [k]: e.target.value })} />
+              </label>;
+            })}
+            <button className={button}>Guardar textos</button>
+          </form>
+          <p className="mb-2 text-sm text-white/70">Vista previa de Productos y de la ficha</p>
+          {[true, false].map(catalog => <Card key={String(catalog)} copy={copy} names={names} owned={false} catalog={catalog}>
+            <button type="button" disabled className={button}>{catalog ? copy.catalogButton : copy.claimButton}</button>
+          </Card>)}
+        </details>
+        <details className="border-t border-white/15 pt-4">
+          <summary className="cursor-pointer font-semibold">Cartel después de descargar</summary>
+          <p className="my-3 text-sm text-white/70">Se muestra para todos los instaladores, también en Mis productos. Para cambiar el mensaje de la imagen, subí otro cartel en JPG, PNG o WebP de hasta 3 MB.</p>
+          <Image src={poster} width={941} height={1671} alt={copy.alt} unoptimized className="mb-4 h-auto w-44 max-w-full" />
+          <form className="flex flex-wrap items-center gap-3" onSubmit={e => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const data = new FormData(form);
+            const file = data.get("image") as File;
+            void save(async () => {
+              if (file.size > 3 * 1024 * 1024) throw new Error("La imagen supera los 3 MB.");
+              const bitmap = await createImageBitmap(file);
+              bitmap.close();
+              await apiFetch(api + "/poster", { method: "POST", body: data });
+              setPoster(await posterSrc()); form.reset();
+              return "Cartel actualizado para todas las descargas.";
+            });
+          }}>
+            <input aria-label="Nuevo cartel" type="file" name="image" className="max-w-full text-sm" accept="image/jpeg,image/png,image/webp" required />
+            <button className={button}>Cambiar cartel</button>
+            {poster !== original && <button type="button" className="underline" onClick={() => {
+              if (window.confirm("¿Reemplazar el cartel actual por el original?")) void save(async () => {
+                await apiFetch(api + "/poster", { method: "DELETE" });
+                setPoster(original);
+                return "Cartel original restaurado.";
+              });
+            }}>Restaurar original</button>}
+          </form>
+        </details>
+      </fieldset>
+      {(busy || error || notice) && <p role="status" className={"sticky bottom-2 mt-3 rounded-lg bg-[#19191c] p-3 text-sm " + (error ? "text-red-300" : "text-[#edc77f]")}>{busy ? "Guardando…" : error || notice}</p>}
+    </details>
+  );
+}
+
+export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "admin" | "preview" }) {
   const { isAuth, loading, user } = useAuth();
-  const [platforms, setPlatforms] = useState<string[] | null>(null);
-  const [hidden, setHidden] = useState<string[]>([]);
-  const thanks = useRef<HTMLDialogElement>(null);
-  const preview = view === "preview";
-  function manage(rows: { platform: string; visible: boolean }[]) {
-    setHidden(rows.filter((r) => !r.visible).map((r) => r.platform));
-    setPlatforms(rows.map((r) => r.platform));
-  }
-  async function refresh() {
-    manage(await apiFetch(api + "/manage"));
-  }
+  const admin = view === "admin", account = view === "account", catalog = view === "catalog", preview = view === "preview";
+  const [page, setPage] = useState<Page | null>(null);
+  const [rows, setRows] = useState<Item[]>([]);
   const [owned, setOwned] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const admin = view === "admin",
-    account = view === "account",
-    catalog = view === "catalog";
+  const thanks = useRef<HTMLDialogElement>(null);
+  const [poster, setPoster] = useState(original);
   useEffect(() => {
-    if (preview) {
-      setPlatforms(["mac", "windows"]);
-      return;
-    }
     if (loading) return;
     let active = true;
-    setOwned(false);
-    setError("");
+    setOwned(false); setError(""); setPage(null);
     Promise.all([
-      apiFetch(api + (admin ? "/manage" : "/platforms")),
-      isAuth && !catalog && !admin ? apiFetch(api + "/mine") : null,
-    ])
-      .then(([list, mine]) => {
-        if (active) {
-          if (admin) manage(list);
-          else setPlatforms(list);
-          setOwned(!!mine?.owned);
-        }
-      })
-      .catch(() => {
-        if (active)
-          setError(
-            "No se pudo consultar Focus Time. Volvé a cargar la página.",
-          );
-      });
-    return () => {
-      active = false;
-    };
+      apiFetch(api + "/page").catch(async (err) => {
+        if (admin) throw err;
+        const keys: string[] = await apiFetch(api + "/platforms");
+        return { copy: {}, poster: false, items: keys.map(platform => ({ platform })) };
+      }),
+      admin ? apiFetch(api + "/manage") : null,
+      isAuth && !catalog && !admin && !preview ? apiFetch(api + "/mine") : null,
+    ]).then(([data, list, mine]) => {
+      if (!active) return;
+      setRows(list || []); setOwned(!!mine?.owned); setPage(data);
+    }).catch(() => {
+      if (active) setError("No se pudo consultar Focus Time. Volvé a cargar la página.");
+    });
+    return () => { active = false; };
   }, [loading, isAuth, user?.id, catalog, admin, preview]);
-
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -127,126 +311,20 @@ export function FocusTime({
       setBusy(false);
     }
   }
-  function publish(key: string, file?: File) {
-    if (
-      !file &&
-      !window.confirm(
-        "¿Eliminar el ZIP del servidor? Para conservarlo usá Ocultar.",
-      )
-    )
-      return;
-    void run(async () => {
-      const body = new FormData();
-      if (file) body.append("zip", file);
-      await apiFetch(api + "/publish/" + key, {
-        method: file ? "POST" : "DELETE",
-        body: file ? body : undefined,
-      });
-      await refresh();
-    });
-  }
   const warning = error ? (
     <p role="alert" className="text-sm text-red-300">
       {error}
     </p>
   ) : null;
-  if (admin)
-    return (
-      <details className="rounded-2xl border border-white/15 p-5">
-        <summary className="cursor-pointer font-semibold text-[#edc77f]">
-          Focus Time · Publicar instaladores gratuitos
-        </summary>
-        <p className="my-3 text-sm">
-          Subí el ZIP sin descomprimir. Para Mac Universal y Windows x64 usá los paquetes 0.9.0 con la guía PDF. También se aceptan los ZIP originales 0.4.0 de Mac y Windows. Al publicar el primero, la ficha aparece en Productos. Para retirar la ficha sin borrar archivos, ocultá todas las plataformas.
-        </p>
-        <div className="my-4">
-          <p className="mb-2 text-sm text-white/70">
-            Vista previa · Los botones de esta muestra están desactivados
-          </p>
-          <FocusTime view="preview" />
-        </div>
-        {platforms &&
-          Object.entries(targets).map(([key, label]) => (
-            <div
-              key={key}
-              className="my-3 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div>
-                {label}
-                {key === "aax" && (
-                  <p className="mt-1 text-xs text-white/70">
-                    {!platforms.includes(key)
-                      ? "ZIP de hasta 16 MB. Se guarda oculto hasta que lo publiques."
-                      : hidden.includes(key)
-                        ? "Oculto. Publicá solo el instalador firmado y probado."
-                        : "Publicado"}
-                  </p>
-                )}
-              </div>
-              {platforms.includes(key) && (
-                <button
-                  className={button}
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      await apiFetch(api + "/visibility/" + key, {
-                        method: "POST",
-                        body: JSON.stringify({ visible: hidden.includes(key) }),
-                      });
-                      await refresh();
-                    })
-                  }
-                >
-                  {hidden.includes(key) ? (key === "aax" ? "Publicar" : "Volver a mostrar") : "Ocultar"}
-                </button>
-              )}
-              {platforms.includes(key) ? (
-                <button
-                  disabled={busy}
-                  onClick={() => publish(key)}
-                  className="underline"
-                >
-                  Eliminar ZIP
-                </button>
-              ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const file = (
-                      e.currentTarget.elements.namedItem(
-                        "archive",
-                      ) as HTMLInputElement
-                    ).files?.[0];
-                    if (key === "aax" && file && file.size > 16 * 1024 * 1024) {
-                      setError("El ZIP de AAX supera los 16 MB.");
-                      return;
-                    }
-                    if (file) publish(key, file);
-                  }}
-                >
-                  <input
-                    aria-label={label}
-                    name="archive"
-                    type="file"
-                    required
-                    accept=".zip"
-                    className="max-w-full text-sm"
-                  />
-                  <button disabled={busy} className={button}>
-                    {key === "aax" ? "Subir ZIP" : "Publicar"}
-                  </button>
-                </form>
-              )}
-            </div>
-          ))}
-        {warning}
-      </details>
-    );
-  if ((account && !owned) || (catalog && !platforms?.length)) return null;
-  if (!platforms) return warning || <p>Cargando Focus Time…</p>;
-  if (!platforms.length && !account)
-    return <p>Focus Time todavía no está disponible para descargar.</p>;
+
+  if (!page) return warning || (catalog || account ? null : <p>Cargando Focus Time…</p>);
+  if (admin) return <Editor page={page} initial={rows} />;
+  const items = ordered(page.items);
+  const copy = { ...defaults, ...page.copy };
+  if ((account && !owned) || (catalog && !items.length)) return null;
+  if (!items.length && !account && !preview) return <p>Focus Time todavía no está disponible para descargar.</p>;
   async function download(key: string) {
+    const image = posterSrc().catch(() => original);
     const response = await fetch(process.env.NEXT_PUBLIC_API_URL + api + "/download/" + key, {
       credentials: "include",
     });
@@ -267,15 +345,14 @@ export function FocusTime({
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
+    setPoster(await Promise.race([image, new Promise<string>(resolve => window.setTimeout(() => resolve(original), 3000))]));
     thanks.current?.showModal();
   }
 
   const downloads = (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        {Object.entries(targets)
-          .filter(([k]) => platforms.includes(k))
-          .map(([key, label]) => (
+        {items.map(({ key, name: label }) => (
             <button
               type="button"
               className={button}
@@ -299,12 +376,13 @@ export function FocusTime({
         }}
       >
         <Image
-          src="/focus-time-gracias.webp"
+          src={poster}
           width={941}
           height={1671}
           unoptimized
           className="block h-auto max-h-[94dvh] w-auto max-w-[96vw] object-contain"
-          alt="¡Gracias por elegir Focus Time! Gratis por tiempo limitado. Si lo descargás ahora, tenés todas las funciones para siempre, sin suscripciones ni pagos. ¿Nos ayudás a compartirlo? Subí una historia utilizando Focus Time y etiquetanos. @mati.mixer y @knnoknno. Matías Ledesma y Franco Cano."
+          alt={poster === original ? defaults.alt : copy.alt}
+          onError={() => setPoster(original)}
         />
         <button
           type="button"
@@ -315,7 +393,7 @@ export function FocusTime({
           <X size={20} />
         </button>
       </dialog>
-      {!platforms.length && (
+      {!items.length && (
         <p className="text-sm text-white/65">Descargas temporalmente suspendidas.</p>
       )}
     </div>
@@ -327,51 +405,18 @@ export function FocusTime({
         {downloads}
       </article>
     );
+
   return (
-    <article className="grid items-center gap-7 overflow-hidden rounded-3xl border border-[#edc77f]/25 bg-[radial-gradient(ellipse_at_top_left,#423424,#101012_60%)] p-4 text-white md:grid-cols-2 md:p-9">
-      <Cover />
-      <div className="space-y-4">
-        <div className="text-xs font-bold uppercase tracking-widest text-[#edc77f]">
-          Plugin gratuito
-        </div>
-        {catalog ? (
-          <>
-            <h2 className="text-4xl font-bold">Focus Time</h2>
-            <p className="text-white/85">
-              ¿Cuánto tiempo le dedicás a cada mezcla? Llevá un control consciente
-              de tu tiempo de trabajo y conocé la rentabilidad de cada proyecto.
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className="text-5xl font-bold">FOCUS TIME</h1>
-            <p className="font-bold">Tu tiempo también tiene valor.</p>
-            <p className="text-sm leading-relaxed text-white/85">
-              Organizá tus sesiones de trabajo con el método Pomodoro y llevá un
-              registro del tiempo dedicado a cada proyecto.
-              <span className="mt-2 block text-[#edc77f] underline underline-offset-4">
-                Desarrollado por Matías Ledesma y Franco Cano
-              </span>
-            </p>
-          </>
-        )}
-        {!owned && (
-          <p className={catalog ? "text-sm text-[#edc77f]" : "text-sm font-bold text-[#edc77f]"}>
-            {Object.entries(targets)
-              .filter(([k]) => platforms.includes(k))
-              .map(([, label]) => label)
-              .join(catalog ? "  /  " : " | ")}
-          </p>
-        )}
+    <Card copy={copy} names={items.map(i => i.name)} catalog={catalog} owned={owned}>
         {catalog ? (
           <Link className={button} href={path}>
-            Obtener plugin gratis
+            {copy.catalogButton}
           </Link>
         ) : owned ? (
           downloads
         ) : preview ? (
           <button type="button" disabled className={button}>
-            OBTENER GRATIS
+            {copy.claimButton}
           </button>
         ) : isAuth ? (
           <button
@@ -384,13 +429,13 @@ export function FocusTime({
               })
             }
           >
-            {busy ? "Guardando…" : "OBTENER GRATIS"}
+            {busy ? "Guardando…" : copy.claimButton}
           </button>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-4">
               <Link className={button} href={"/login?redirect=" + path}>
-                OBTENER GRATIS
+                {copy.claimButton}
               </Link>
               <Link className="underline" href={"/register?redirect=" + path}>
                 Crear cuenta gratis
@@ -399,7 +444,6 @@ export function FocusTime({
           </>
         )}
         {warning}
-      </div>
-    </article>
+    </Card>
   );
 }
