@@ -28,44 +28,22 @@ function validZip(key: string, name: string, data: Buffer) {
   let payload = false;
   for (let i = 0; i < count; i++) {
     if (pos + 46 > end || data.readUInt32LE(pos) !== 0x02014b50) return false;
-    const nameLength = data.readUInt16LE(pos + 28);
-    const extraLength = data.readUInt16LE(pos + 30);
-    const commentLength = data.readUInt16LE(pos + 32);
-    const entryEnd = pos + 46 + nameLength + extraLength + commentLength;
-    const entry = data.toString("utf8", pos + 46, pos + 46 + nameLength);
+    const len = data.readUInt16LE(pos + 28);
+    const entry = data.toString("utf8", pos + 46, pos + 46 + len);
     const offset = data.readUInt32LE(pos + 42);
-    if (entryEnd > end || offset + 30 > end || data.readUInt32LE(offset) !== 0x04034b50 ||
-        data.readUInt16LE(pos + 8) & 1 ||
-        /(^\/|^[a-z]:|\\|\0|(^|\/)\.\.(\/|$))/i.test(entry))
+    if (offset + 30 > end || data.readUInt32LE(offset) !== 0x04034b50 ||
+        data.readUInt16LE(pos + 8) & 1 || /(^\/|^[a-z]:|\\|\0|(^|\/)\.\.(\/|$))/i.test(entry) ||
+        !data.subarray(pos + 46, pos + 46 + len).equals(data.subarray(offset + 30, offset + 30 + data.readUInt16LE(offset + 26))))
       return false;
-    const localNameLength = data.readUInt16LE(offset + 26);
-    const localExtraLength = data.readUInt16LE(offset + 28);
-    if (offset + 30 + localNameLength + localExtraLength > end ||
-        !data.subarray(pos + 46, pos + 46 + nameLength).equals(data.subarray(offset + 30, offset + 30 + localNameLength)))
-      return false;
-    const hasPayload = data.readUInt32LE(pos + 24) > 0 && !entry.endsWith("/");
-    if (hasPayload && !/(^|\/)(__MACOSX\/|\._)/.test(entry)) {
-      const lower = entry.toLowerCase();
-      const macPlugin = /\.(vst3|component)(\/|$)/.test(lower);
-      const macApp = /\.app\//.test(lower);
-      const windowsPlugin = /\.vst3(\/|$)/.test(lower) || /\.dll$/.test(lower);
-      const macInstaller = /\.(pkg|dmg)$/.test(lower);
-      const windowsInstaller = /\.(exe|msi)$/.test(lower);
-      const aaxPlugin = /\.aaxplugin(\/|$)/.test(lower);
-      const accepted = key === "mac"
-        ? macPlugin || macInstaller
-        : key === "mac-app"
-          ? macApp || macInstaller
-          : key === "windows"
-            ? windowsPlugin
-            : key === "windows-app"
-              ? windowsInstaller
-              : key === "aax"
-                ? aaxPlugin || macInstaller || windowsInstaller
-                : true;
-      if (accepted) payload = true;
+    if (!/(^|\/)(__MACOSX\/|\._)/.test(entry) && data.readUInt32LE(pos + 24) > 0) {
+      const mac = /\.(pkg|dmg)$/i.test(entry);
+      const win = /\.(exe|msi)$/i.test(entry);
+      const aax = /\.aaxplugin(\/Contents\/MacOS\/[^/]+)?$/i.test(entry);
+      if (key.startsWith("mac") ? mac : key.startsWith("windows") ? win :
+          key === "aax" ? mac || win || aax : mac || win || aax || /\.(apk|deb|rpm|appimage|msix|vst3)$/i.test(entry))
+        payload = true;
     }
-    pos = entryEnd;
+    pos += 46 + len + data.readUInt16LE(pos + 30) + data.readUInt16LE(pos + 32);
   }
   return pos === end && payload;
 }
@@ -108,23 +86,14 @@ focusTime.get(
 
 
 focusTime.get("/page", asyncHandler(async (_, res) => {
-  const [copy, poster, items, publication] = await Promise.all([
+  const [copy, poster, items] = await Promise.all([
     prisma.focusContent.findUnique({ where: { id: "copy" } }),
     prisma.focusContent.findUnique({ where: { id: "poster" }, select: { id: true } }),
     prisma.focusInstaller.findMany({
       where: { visible: true }, select: { platform: true, label: true }, orderBy: { platform: "asc" },
     }),
-    prisma.focusContent.findUnique({ where: { id: "product-publication" } }),
   ]);
-  res.json({ copy: copy ? JSON.parse(copy.value) : {}, poster: !!poster, items,
-    productVisible: publication ? publication.value === "true" : items.length > 0 });
-}));
-
-focusTime.post("/product-visibility", authRequired, adminOnly, asyncHandler(async (req, res) => {
-  if (typeof req.body?.visible !== "boolean") return res.status(400).json({ message: "Indicá si el producto debe estar publicado." });
-  const value = String(req.body.visible);
-  await prisma.focusContent.upsert({ where: { id: "product-publication" }, create: { id: "product-publication", value }, update: { value } });
-  res.json({ productVisible: req.body.visible });
+  res.json({ copy: copy ? JSON.parse(copy.value) : {}, poster: !!poster, items });
 }));
 
 focusTime.post("/copy", authRequired, adminOnly, asyncHandler(async (req, res) => {
@@ -198,14 +167,14 @@ focusTime.post("/publish/:platform", authRequired, adminOnly, receive("zip", 32)
     if (!req.file || !supported(platform) || (!label && platform.startsWith("extra-")))
       return res.status(400).json({ message: "Elegí un archivo y escribí un nombre." });
     if (!validZip(platform, req.file.originalname, req.file.buffer))
-      return res.status(400).json({ message: "El ZIP no contiene un instalador válido para la plataforma seleccionada. Revisá que esté completo, sin contraseña y que corresponda a esta descarga." });
+      return res.status(400).json({ message: "Usá un ZIP sin contraseña con el instalador correcto. Mac admite .pkg o .dmg y Windows .exe o .msi. No subas el generador." });
     const archive = new Uint8Array(req.file.buffer);
     const filename = req.file.originalname.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+/, "").replace(/\.zip$/i, "").slice(0, 120) + ".zip";
     const data = { archive, filename, ...(label ? { label } : {}) };
     const item = await prisma.focusInstaller.upsert({
       where: { platform },
       create: { platform, ...data, visible: false },
-      update: { ...data, visible: false },
+      update: platform === "aax" ? { ...data, visible: false } : data,
       select: meta,
     });
     res.json(item);
@@ -238,6 +207,10 @@ focusTime.post(
   "/claim",
   authRequired,
   asyncHandler(async (req: AuthedRequest, res) => {
+    if (!(await prisma.focusInstaller.count({ where: { visible: true } })))
+      return res
+        .status(409)
+        .json({ message: "Descarga temporalmente suspendida." });
     const userId = req.user!.sub;
     await prisma.focusClaim.upsert({
       where: { userId },
