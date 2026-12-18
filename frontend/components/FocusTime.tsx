@@ -32,7 +32,7 @@ const titles: typeof defaults = {
   catalogButton: "Botón en Productos", claimButton: "Botón en la ficha", alt: "Texto alternativo del cartel",
 };
 type Item = { platform: string; label?: string | null; filename?: string | null; visible?: boolean };
-type Page = { copy: Partial<typeof defaults>; items: Item[]; poster: boolean };
+type Page = { copy: Partial<typeof defaults>; items: Item[]; poster: boolean; productVisible: boolean };
 const input = "block mt-1 w-full rounded-lg border border-white/20 bg-black/40 p-2 text-sm text-white";
 function ordered(items: Item[], admin = false) {
   return [...new Set([...Object.keys(targets), ...items.map(i => i.platform)])]
@@ -95,8 +95,8 @@ function Cover() {
 }
 
 
-function Card({ copy, names, catalog, owned, children }: {
-  copy: typeof defaults; names: string[]; catalog: boolean; owned: boolean; children: React.ReactNode;
+function Card({ copy, catalog, owned, children }: {
+  copy: typeof defaults; catalog: boolean; owned: boolean; children: React.ReactNode;
 }) {
   return (
     <article className="grid items-center gap-7 overflow-hidden rounded-3xl border border-[#edc77f]/25 bg-[radial-gradient(ellipse_at_top_left,#423424,#101012_60%)] p-4 text-white md:grid-cols-2 md:p-9">
@@ -124,6 +124,7 @@ function Card({ copy, names, catalog, owned, children }: {
 function Editor({ page, initial }: { page: Page; initial: Item[] }) {
   const [rows, setRows] = useState(initial);
   const [copy, setCopy] = useState({ ...defaults, ...page.copy });
+  const [productVisible, setProductVisible] = useState(page.productVisible);
   const [poster, setPoster] = useState(original);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -143,7 +144,6 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
   }
   const refresh = async () => setRows(await apiFetch(api + "/manage"));
   const list = ordered(rows, true);
-  const names = list.filter(r => r.item?.visible).map(r => r.name);
   function row(key: string, name: string, item?: Item) {
     return (
       <div key={key + (item?.label || "")} className="my-3 rounded-xl border border-white/15 p-4">
@@ -207,12 +207,25 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
       <fieldset disabled={busy} className="mt-4 min-w-0 space-y-4">
         <details open>
           <summary className="cursor-pointer font-semibold">Instaladores · {names.length} publicados</summary>
-          <p className="mt-2 text-sm text-white/70">Subí un ZIP de hasta 32 MB con el instalador final. Cada descarga nueva queda oculta hasta que pulses Publicar. Para actualizar, elegí otro ZIP y guardá. Si ocultás todos, se retira la ficha de Productos.</p>
+          <p className="mt-2 text-sm text-white/70">Subí un ZIP de hasta 32 MB con el instalador final. Cada archivo nuevo queda como borrador hasta que pulses Publicar. Podés agregar plataformas nuevas cuando quieras; el nombre que escribas será el que verán los usuarios.</p>
           {list.map(r => row(r.key, r.name, r.item))}
           {adding ? row("new", "") : <button type="button" className={button} onClick={() => setAdding(true)}>+ Agregar instalador</button>}
         </details>
         <details className="border-t border-white/15 pt-4">
           <summary className="cursor-pointer font-semibold">Textos y vista previa</summary>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 p-3">
+            <div>
+              <p className="font-semibold">Publicación del producto</p>
+              <p className="text-sm text-white/65">Controla si Focus Time aparece en Productos, independientemente de sus instaladores.</p>
+              <p className={productVisible ? "mt-1 text-sm text-emerald-300" : "mt-1 text-sm text-white/60"}>{productVisible ? "Producto publicado" : "Producto oculto"}</p>
+            </div>
+            <button type="button" disabled={busy} className={button} onClick={() => save(async () => {
+              const visible = !productVisible;
+              await apiFetch(api + "/product-visibility", { method: "POST", body: JSON.stringify({ visible }) });
+              setProductVisible(visible);
+              return visible ? "Focus Time publicado en Productos." : "Focus Time oculto en Productos.";
+            })}>{productVisible ? "Ocultar producto" : "Publicar producto"}</button>
+          </div>
           <form className="my-4 space-y-3" onSubmit={e => {
             e.preventDefault();
             void save(async () => {
@@ -231,7 +244,7 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
             <button className={button}>Guardar textos</button>
           </form>
           <p className="mb-2 text-sm text-white/70">Vista previa de Productos y de la ficha</p>
-          {[true, false].map(catalog => <Card key={String(catalog)} copy={copy} names={names} owned={false} catalog={catalog}>
+          {[true, false].map(catalog => <Card key={String(catalog)} copy={copy} owned={false} catalog={catalog}>
             <button type="button" disabled className={button}>{catalog ? copy.catalogButton : copy.claimButton}</button>
           </Card>)}
         </details>
@@ -321,8 +334,7 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
   if (admin) return <Editor page={page} initial={rows} />;
   const items = ordered(page.items);
   const copy = { ...defaults, ...page.copy };
-  if ((account && !owned) || (catalog && !items.length)) return null;
-  if (!items.length && !account && !preview) return <p>Focus Time todavía no está disponible para descargar.</p>;
+  if ((account && !owned) || (catalog && !page.productVisible)) return null;
   async function download(key: string) {
     const image = posterSrc().catch(() => original);
     const response = await fetch(process.env.NEXT_PUBLIC_API_URL + api + "/download/" + key, {
@@ -351,11 +363,11 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
 
   const downloads = (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-3">
         {items.map(({ key, name: label }) => (
             <button
               type="button"
-              className={button}
+              className={button + " w-full justify-between"}
               key={key}
               disabled={busy}
               onClick={() => run(() => download(key))}
@@ -394,7 +406,7 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
         </button>
       </dialog>
       {!items.length && (
-        <p className="text-sm text-white/65">Descargas temporalmente suspendidas.</p>
+        <p className="text-sm text-white/65">Todavía no hay instaladores publicados. Volvé pronto para descargar Focus Time.</p>
       )}
     </div>
   );
@@ -407,7 +419,7 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
     );
 
   return (
-    <Card copy={copy} names={items.map(i => i.name)} catalog={catalog} owned={owned}>
+    <Card copy={copy} catalog={catalog} owned={owned}>
         {catalog ? (
           <Link className={button} href={path}>
             {copy.catalogButton}
