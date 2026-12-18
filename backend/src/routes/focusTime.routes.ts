@@ -28,22 +28,44 @@ function validZip(key: string, name: string, data: Buffer) {
   let payload = false;
   for (let i = 0; i < count; i++) {
     if (pos + 46 > end || data.readUInt32LE(pos) !== 0x02014b50) return false;
-    const len = data.readUInt16LE(pos + 28);
-    const entry = data.toString("utf8", pos + 46, pos + 46 + len);
+    const nameLength = data.readUInt16LE(pos + 28);
+    const extraLength = data.readUInt16LE(pos + 30);
+    const commentLength = data.readUInt16LE(pos + 32);
+    const entryEnd = pos + 46 + nameLength + extraLength + commentLength;
+    const entry = data.toString("utf8", pos + 46, pos + 46 + nameLength);
     const offset = data.readUInt32LE(pos + 42);
-    if (offset + 30 > end || data.readUInt32LE(offset) !== 0x04034b50 ||
-        data.readUInt16LE(pos + 8) & 1 || /(^\/|^[a-z]:|\\|\0|(^|\/)\.\.(\/|$))/i.test(entry) ||
-        !data.subarray(pos + 46, pos + 46 + len).equals(data.subarray(offset + 30, offset + 30 + data.readUInt16LE(offset + 26))))
+    if (entryEnd > end || offset + 30 > end || data.readUInt32LE(offset) !== 0x04034b50 ||
+        data.readUInt16LE(pos + 8) & 1 ||
+        /(^\/|^[a-z]:|\\|\0|(^|\/)\.\.(\/|$))/i.test(entry))
       return false;
-    if (!/(^|\/)(__MACOSX\/|\._)/.test(entry) && data.readUInt32LE(pos + 24) > 0) {
-      const mac = /\.(pkg|dmg)$/i.test(entry);
-      const win = /\.(exe|msi)$/i.test(entry);
-      const aax = /\.aaxplugin(\/Contents\/MacOS\/[^/]+)?$/i.test(entry);
-      if (key.startsWith("mac") ? mac : key.startsWith("windows") ? win :
-          key === "aax" ? mac || win || aax : mac || win || aax || /\.(apk|deb|rpm|appimage|msix|vst3)$/i.test(entry))
-        payload = true;
+    const localNameLength = data.readUInt16LE(offset + 26);
+    const localExtraLength = data.readUInt16LE(offset + 28);
+    if (offset + 30 + localNameLength + localExtraLength > end ||
+        !data.subarray(pos + 46, pos + 46 + nameLength).equals(data.subarray(offset + 30, offset + 30 + localNameLength)))
+      return false;
+    const hasPayload = data.readUInt32LE(pos + 24) > 0 && !entry.endsWith("/");
+    if (hasPayload && !/(^|\/)(__MACOSX\/|\._)/.test(entry)) {
+      const lower = entry.toLowerCase();
+      const macPlugin = /\.(vst3|component)(\/|$)/.test(lower);
+      const macApp = /\.app\//.test(lower);
+      const windowsPlugin = /\.vst3(\/|$)/.test(lower) || /\.dll$/.test(lower);
+      const macInstaller = /\.(pkg|dmg)$/.test(lower);
+      const windowsInstaller = /\.(exe|msi)$/.test(lower);
+      const aaxPlugin = /\.aaxplugin(\/|$)/.test(lower);
+      const accepted = key === "mac"
+        ? macPlugin || macInstaller
+        : key === "mac-app"
+          ? macApp || macInstaller
+          : key === "windows"
+            ? windowsPlugin
+            : key === "windows-app"
+              ? windowsInstaller
+              : key === "aax"
+                ? aaxPlugin || macInstaller || windowsInstaller
+                : true;
+      if (accepted) payload = true;
     }
-    pos += 46 + len + data.readUInt16LE(pos + 30) + data.readUInt16LE(pos + 32);
+    pos = entryEnd;
   }
   return pos === end && payload;
 }
