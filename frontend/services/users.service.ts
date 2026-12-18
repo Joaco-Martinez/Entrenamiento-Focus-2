@@ -5,7 +5,7 @@ type RegisterPayload = {
   password: string;
   firstName: string;
   lastName: string;
-  phone: string;
+  phone?: string;
   country: string;
 };
 
@@ -39,7 +39,7 @@ export const usersService = {
       password,
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      phone: phone.trim(),
+      phone: phone?.trim(),
       country: country.trim().toUpperCase(),
     };
 
