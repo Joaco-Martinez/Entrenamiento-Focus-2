@@ -31,8 +31,15 @@ const titles: typeof defaults = {
   description: "Descripción de la ficha", credits: "Créditos",
   catalogButton: "Botón en Productos", claimButton: "Botón en la ficha", alt: "Texto alternativo del cartel",
 };
-type Item = { platform: string; label?: string | null; filename?: string | null; visible?: boolean };
+type Group = "plugin" | "desktop" | "mobile";
+type Item = { platform: string; label?: string | null; filename?: string | null; visible?: boolean; group?: Group };
 type Page = { copy: Partial<typeof defaults>; items: Item[]; poster: boolean };
+const groups: { key: Group; title: string; description: string }[] = [
+  { key: "plugin", title: "Plugins para DAW", description: "Instalá Focus Time dentro de tu DAW." },
+  { key: "desktop", title: "Aplicación de escritorio", description: "Usá Focus Time sin abrir un DAW." },
+  { key: "mobile", title: "Aplicación móvil", description: "Llevá Focus Time con vos." },
+];
+function defaultGroup(key: string): Group { return key === "mac-app" || key === "windows-app" ? "desktop" : "plugin"; }
 const input = "block mt-1 w-full rounded-lg border border-white/20 bg-black/40 p-2 text-sm text-white";
 function ordered(items: Item[], admin = false) {
   return [...new Set([...Object.keys(targets), ...items.map(i => i.platform)])]
@@ -169,11 +176,16 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
               await refresh();
               return result.visible ? "Instalador actualizado." : "ZIP guardado. Pulsá Publicar cuando esté listo.";
             }
-            await apiFetch(api + "/label/" + key, { method: "POST", body: JSON.stringify({ label }) });
+            await apiFetch(api + "/label/" + key, { method: "POST", body: JSON.stringify({ label, category: String(data.get("category") || defaultGroup(key)) }) });
             await refresh();
             return "Nombre actualizado.";
           });
         }}>
+          <label className="block text-sm text-white/75">Categoría
+            <select className={input} name="category" defaultValue={item?.group || defaultGroup(key)}>
+              {groups.map(group => <option key={group.key} value={group.key}>{group.title}</option>)}
+            </select>
+          </label>
           <label className="block text-sm text-white/75">Nombre del botón
             <input className={input} name="label" defaultValue={name} maxLength={90} required />
           </label>
@@ -207,7 +219,7 @@ function Editor({ page, initial }: { page: Page; initial: Item[] }) {
       <fieldset disabled={busy} className="mt-4 min-w-0 space-y-4">
         <details open>
           <summary className="cursor-pointer font-semibold">Instaladores · {names.length} publicados</summary>
-          <p className="mt-2 text-sm text-white/70">Subí un ZIP de hasta 32 MB con el instalador final. Cada descarga nueva queda oculta hasta que pulses Publicar. Para actualizar, elegí otro ZIP y guardá. Si ocultás todos, se retira la ficha de Productos.</p>
+          <p className="mt-2 text-sm text-white/70">Organizá los ZIP en tres categorías. Elegí la categoría de cada instalador, subilo como borrador y publicalo cuando esté listo. Podés agregar tantos instaladores como necesites.</p>
           {list.map(r => row(r.key, r.name, r.item))}
           {adding ? row("new", "") : <button type="button" className={button} onClick={() => setAdding(true)}>+ Agregar instalador</button>}
         </details>
@@ -350,21 +362,27 @@ export function FocusTime({ view }: { view: "catalog" | "detail" | "account" | "
   }
 
   const downloads = (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        {items.map(({ key, name: label }) => (
-            <button
-              type="button"
-              className={button}
-              key={key}
-              disabled={busy}
-              onClick={() => run(() => download(key))}
-            >
-              <ArrowDownToLine size={16} />
-              {label}
-            </button>
-          ))}
-      </div>
+    <div className="flex flex-col gap-5">
+      {groups.map(group => {
+        const groupItems = items.filter(item => (item.item?.group || defaultGroup(item.key)) === group.key);
+        if (group.key !== "mobile" && !groupItems.length) return null;
+        return <section key={group.key} className="space-y-2">
+          <div>
+            <h2 className="text-base font-bold text-white">{group.title}</h2>
+            <p className="text-xs text-white/65">{group.description}</p>
+          </div>
+          {groupItems.length ? <div className="flex flex-col items-start gap-2">
+            {groupItems.map(({ key, name: label }) => (
+              <button type="button" className={button + " w-full sm:w-auto"} key={key} disabled={busy} onClick={() => run(() => download(key))}>
+                <ArrowDownToLine size={16} />{label}
+              </button>
+            ))}
+          </div> : <div className="flex flex-wrap gap-2 text-sm text-white/60">
+            <span className="rounded-xl border border-white/15 px-4 py-3">iPhone / iOS · Próximamente</span>
+            <span className="rounded-xl border border-white/15 px-4 py-3">Android · Próximamente</span>
+          </div>}
+        </section>;
+      })}
       {busy && <p role="status">Descargando instalador…</p>}
       {account && warning}
       <dialog
