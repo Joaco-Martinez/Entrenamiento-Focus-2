@@ -155,8 +155,8 @@ export default function RegisterPageClient() {
   <div className="mt-16 min-h-screen bg-[#0B0B0B] text-white">
     {/* BG glow */}
     <div className="pointer-events-none fixed inset-0">
-      <div className="absolute left-1/2 top-[-128px] h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-yellow-400/10 blur-[120px]" />
-      <div className="absolute bottom-[-120px] right-[-120px] h-[420px] w-[420px] rounded-full bg-yellow-400/5 blur-[120px]" />
+      <div className="absolute left-1/2 top-[-128px] h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-primary/10 blur-[120px]" />
+      <div className="absolute bottom-[-120px] right-[-120px] h-[420px] w-[420px] rounded-full bg-primary/5 blur-[120px]" />
     </div>
 
     {/* MAIN */}
@@ -165,12 +165,12 @@ export default function RegisterPageClient() {
       {/* LEFT */}
       <div className="hidden md:block">
         <h1 className="text-4xl font-extrabold leading-tight md:text-6xl">
-          Creá tu cuenta y <span className="text-yellow-400">empezá</span>
+          Creá tu cuenta y <span className="text-primary">empezá</span>
           <br />
           hoy mismo
         </h1>
 
-        <div className="mt-6 h-[3px] w-16 rounded-full bg-yellow-400" />
+        <div className="mt-6 h-[3px] w-16 rounded-full bg-primary" />
 
         <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70">
           Registrate para acceder a cursos, recursos y a la parte premium si
@@ -192,7 +192,7 @@ export default function RegisterPageClient() {
 
       {/* RIGHT */}
       <div className="mx-auto w-full max-w-md">
-        <div className="rounded-2xl border border-yellow-400/20 bg-white/[0.03] p-6 shadow-[0_0_0_1px_rgba(250,204,21,0.06),0_20px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur">
+        <div className="rounded-2xl border border-primary/20 bg-white/[0.03] p-6 ring-1 ring-primary/5 shadow-[0_20px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur">
           <div className="mb-5">
             <h2 className="text-xl font-bold">Crear cuenta</h2>
             <p className="mt-1 text-sm text-white/60">
@@ -278,7 +278,7 @@ export default function RegisterPageClient() {
                   aria-controls="password"
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                   onClick={() => setShowPassword(shown => !shown)}
-                  className="absolute inset-y-0 right-0 px-4 text-sm font-semibold text-yellow-400"
+                  className="absolute inset-y-0 right-0 px-4 text-sm font-semibold text-primary"
                 >
                   {showPassword ? "Ocultar" : "Mostrar"}
                 </button>
@@ -291,7 +291,7 @@ export default function RegisterPageClient() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl bg-yellow-400 px-4 py-3 font-bold text-black hover:bg-yellow-300"
+              className="w-full rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground transition hover:opacity-90"
             >
               {submitting ? "Creando..." : "Crear cuenta"}
             </button>
