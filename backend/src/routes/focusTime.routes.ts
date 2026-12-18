@@ -39,8 +39,8 @@ function validZip(key: string, name: string, data: Buffer) {
       const mac = /\.(pkg|dmg)$/i.test(entry);
       const win = /\.(exe|msi)$/i.test(entry);
       const aax = /\.aaxplugin(\/Contents\/MacOS\/[^/]+)?$/i.test(entry);
-      if (key.startsWith("mac") ? mac : key.startsWith("windows") ? win :
-          key === "aax" ? mac || win || aax : mac || win || aax || /\.(apk|deb|rpm|appimage|msix|vst3)$/i.test(entry))
+      if (key.startsWith("extra-") || (key.startsWith("mac") ? mac : key.startsWith("windows") ? win :
+          key === "aax" ? mac || win || aax : mac || win || aax || /\.(apk|aab|ipa|deb|rpm|appimage|msix|vst3)$/i.test(entry)))
         payload = true;
     }
     pos += 46 + len + data.readUInt16LE(pos + 30) + data.readUInt16LE(pos + 32);
@@ -49,7 +49,7 @@ function validZip(key: string, name: string, data: Buffer) {
 }
 
 function receive(field: string, mb: number) {
-  const parser = multer({ limits: { fileSize: mb * 1024 * 1024, files: 1, fields: 1, fieldSize: 500 } }).single(field);
+  const parser = multer({ limits: { fileSize: mb * 1024 * 1024, files: 1, fields: 3, fieldSize: 500 } }).single(field);
   const handler: import("express").RequestHandler = (req, res, next) => {
     parser(req, res, (error) => {
       if (error) {
