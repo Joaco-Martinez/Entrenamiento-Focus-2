@@ -108,14 +108,23 @@ focusTime.get(
 
 
 focusTime.get("/page", asyncHandler(async (_, res) => {
-  const [copy, poster, items] = await Promise.all([
+  const [copy, poster, items, publication] = await Promise.all([
     prisma.focusContent.findUnique({ where: { id: "copy" } }),
     prisma.focusContent.findUnique({ where: { id: "poster" }, select: { id: true } }),
     prisma.focusInstaller.findMany({
       where: { visible: true }, select: { platform: true, label: true }, orderBy: { platform: "asc" },
     }),
+    prisma.focusContent.findUnique({ where: { id: "product-publication" } }),
   ]);
-  res.json({ copy: copy ? JSON.parse(copy.value) : {}, poster: !!poster, items });
+  res.json({ copy: copy ? JSON.parse(copy.value) : {}, poster: !!poster, items,
+    productVisible: publication ? publication.value === "true" : items.length > 0 });
+}));
+
+focusTime.post("/product-visibility", authRequired, adminOnly, asyncHandler(async (req, res) => {
+  if (typeof req.body?.visible !== "boolean") return res.status(400).json({ message: "Indicá si el producto debe estar publicado." });
+  const value = String(req.body.visible);
+  await prisma.focusContent.upsert({ where: { id: "product-publication" }, create: { id: "product-publication", value }, update: { value } });
+  res.json({ productVisible: req.body.visible });
 }));
 
 focusTime.post("/copy", authRequired, adminOnly, asyncHandler(async (req, res) => {
@@ -229,10 +238,6 @@ focusTime.post(
   "/claim",
   authRequired,
   asyncHandler(async (req: AuthedRequest, res) => {
-    if (!(await prisma.focusInstaller.count({ where: { visible: true } })))
-      return res
-        .status(409)
-        .json({ message: "Descarga temporalmente suspendida." });
     const userId = req.user!.sub;
     await prisma.focusClaim.upsert({
       where: { userId },
