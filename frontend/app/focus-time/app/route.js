@@ -4,7 +4,7 @@ import payload from './bundle.js'
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
 const path='/focus-time/app'
-const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; form-action 'self'; base-uri 'none'"}
+const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex, nofollow, noarchive','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; form-action 'self'; base-uri 'none'"}
 const type={'index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','manifest.json':'application/manifest+json','icon.png':'image/png'}
 function open(name,code){
  if(!/^[a-zA-Z0-9_-]{24}$/.test(code||'')||!Object.hasOwn(payload,name))return null
@@ -20,7 +20,7 @@ function gate(error=false){
 }
 export async function POST(req){
  const origin=req.headers.get('origin')
- if(origin && (req.headers.get('host')||new URL(req.url).host)!==new URL(origin).host)return new Response(null,{status:403,headers})
+ if(req.headers.get('sec-fetch-site')==='cross-site'||(origin && !['https://www.entrenamientofocus.com.ar','https://entrenamientofocus.com.ar'].includes(origin)))return gate(true)
  if(!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')||Number(req.headers.get('content-length'))>512)return gate(true)
  const code=new URLSearchParams(await req.text()).get('code')?.trim()
  if(!open('index.html',code))return gate(true)
